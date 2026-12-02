@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Makro">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Makro</title>
+<style>
+:root{--bg:#121212;--card:#1f1f1f;--card2:#2a2a2a;--txt:#fff;--mut:#9a9a9a;--trend:#a78bfa;--dot:#6fbf8e;--acc:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+h1{font-size:34px;letter-spacing:.5px;margin:6px 0 14px;font-weight:800;text-transform:uppercase}
+h2{font-size:20px;margin:26px 0 10px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.card{background:var(--card);border-radius:18px;padding:14px}
+.card .l{color:var(--mut);font-size:13px}
+.card .v{font-size:26px;font-weight:700;margin-top:4px;white-space:nowrap}
+.card .v small{font-size:14px;color:var(--mut);font-weight:500}
+.chartbox{background:var(--card);border-radius:18px;padding:12px 8px 8px;margin-top:12px}
+.seg{display:inline-flex;background:var(--card2);border-radius:999px;padding:3px;margin:0 0 6px 6px}
+.seg button{background:none;border:0;color:var(--mut);padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.seg button.on{background:#fff;color:#000}
+svg{width:100%;height:auto;display:block}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button.big{background:var(--card2);color:#fff;border:0;border-radius:16px;padding:16px;font-size:16px;font-weight:600}
+button.big.pri{background:#fff;color:#000}
+button.big.pulse{box-shadow:0 0 0 3px var(--trend)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #2a2a2a}
+.row:last-child{border:0}
+.row .d{color:var(--mut)}
+.row .x{background:none;border:0;color:var(--mut);font-size:20px;padding:0 6px}
+.list{background:var(--card);border-radius:18px;padding:4px 14px}
+.add{display:flex;gap:10px;margin-top:10px}
+.add input{flex:1;background:var(--card);border:1px solid #333;border-radius:14px;color:#fff;font-size:18px;padding:12px}
+.msg{margin:12px 2px 0;color:var(--mut);font-size:14px;min-height:20px}
+.msg.ok{color:var(--dot)} .msg.err{color:#f08a7e}
+textarea{width:100%;min-height:90px;background:var(--card);color:#fff;border:1px solid #333;border-radius:14px;padding:10px;font-size:14px}
+details{margin-top:14px;color:var(--mut)}
+summary{padding:8px 2px}
+.empty{color:var(--mut);padding:30px 10px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Vægt</h1>
+
+<div class="cards">
+  <div class="card"><div class="l">Trend nu</div><div class="v" id="sNow">–</div></div>
+  <div class="card"><div class="l">7 dage</div><div class="v" id="s7">–</div></div>
+  <div class="card"><div class="l">30 dage</div><div class="v" id="s30">–</div></div>
+</div>
+
+<div class="chartbox">
+  <div class="seg" id="seg">
+    <button data-r="30" class="on">30 d</button><button data-r="90">90 d</button><button data-r="0">Alt</button>
+  </div>
+  <div id="chart"></div>
+</div>
+
+<div class="btns">
+  <button class="big" id="bHealth">1. Hent fra Health</button>
+  <button class="big pri" id="bPaste">2. Indsæt</button>
+</div>
+<div class="msg" id="msg"></div>
+
+<h2>Tilføj vægt</h2>
+<div class="add">
+  <input id="manual" type="text" inputmode="decimal" placeholder="fx 98,4">
+  <button class="big pri" id="bAdd" style="padding:12px 20px">Gem</button>
+</div>
+
+<h2>Seneste målinger</h2>
+<div class="list" id="list"></div>
+
+<details>
+  <summary>Data og backup</summary>
+  <div class="btns">
+    <button class="big" id="bExport">Eksportér CSV</button>
+    <button class="big" id="bImport">Importér CSV</button>
+  </div>
+  <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+  <p>Hvis "Indsæt" ikke virker, så hold fingeren i feltet og vælg Sæt ind her:</p>
+  <textarea id="ta" placeholder="2026-12-03T07:12;98,4 kg"></textarea>
+  <div class="btns"><button class="big" id="bTa">Brug teksten</button></div>
+</details>
+
+<script>
+"use strict";
+const KEY = "makro.v1";
+const SHORTCUT = "Send vægt";
+
+/* ---------- lager ---------- */
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); return {weights: s.weights || []}; }
+  catch(e){ return {weights: []}; }
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+let state = load();
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+
+/* ---------- parser (Genvej/CSV) ---------- */
+function parseWeights(text){
+  const out = [];
+  for (const raw of String(text).split(/\r?\n/)){
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (!m) continue;
+    const rest = line.replace(m[0], " ");
+    const n = rest.match(/(\d{2,3}(?:[.,]\d+)?)\s*(kg|lb|lbs|st)?/i);
+    if (!n) continue;
+    let kg = parseFloat(n[1].replace(",", "."));
+    const unit = (n[2] || "").toLowerCase();
+    if (unit === "lb" || unit === "lbs") kg *= 0.45359237;
+    if (unit === "st") kg *= 6.35029318;
+    if (!(kg >= 20 && kg <= 400)) continue;
+    const t = m[1]+"-"+m[2]+"-"+m[3]+"T"+(m[4] ? m[4]+":"+m[5] : "12:00");
+    out.push({t, kg: Math.round(kg*10)/10});
+  }
+  return out;
+}
+function mergeWeights(arr){
+  const have = new Set(state.weights.map(w => w.t));
+  let added = 0;
+  for (const w of arr){ if (!have.has(w.t)){ state.weights.push(w); have.add(w.t); added++; } }
+  state.weights.sort((a,b) => a.t < b.t ? -1 : 1);
+  save();
+  return added;
+}
+
+/* ---------- trend ---------- */
+const dayNum = s => { const [y,m,d] = s.slice(0,10).split("-").map(Number); return Math.floor(Date.UTC(y,m-1,d)/86400000); };
+function dailySeries(){
+  const by = new Map();
+  for (const w of state.weights){ const k = w.t.slice(0,10); (by.get(k) || by.set(k, []).get(k)).push(w.kg); }
+  const days = [...by.keys()].sort().map(k => ({d:k, day:dayNum(k), w: by.get(k).reduce((a,b)=>a+b,0)/by.get(k).length}));
+  let tr = null, prev = null;
+  for (const p of days){
+    if (tr === null) tr = p.w;
+    else { const a = 1 - Math.pow(0.9, p.day - prev); tr = tr + a*(p.w - tr); }
+    p.tr = tr; prev = p.day;
+  }
+  return days;
+}
+function trendAt(series, day){
+  let r = null;
+  for (const p of series){ if (p.day <= day) r = p; else break; }
+  return r ? r.tr : null;
+}
+
+/* ---------- visning ---------- */
+const $ = id => document.getElementById(id);
+const f1 = x => (Math.round(x*10)/10).toFixed(1).replace(".", ",");
+const fd = k => { const [y,m,d] = k.slice(0,10).split("-"); return d+"."+m+"."+y; };
+let range = 30;
+
+function render(){
+  const s = dailySeries();
+  if (!s.length){
+    $("sNow").innerHTML = "–"; $("s7").innerHTML = "–"; $("s30").innerHTML = "–";
+    $("chart").innerHTML = '<div class="empty">Ingen vægte endnu.<br>Tryk "1. Hent fra Health" og derefter "2. Indsæt".</div>';
+    $("list").innerHTML = '<div class="empty">Ingen målinger</div>';
+    return;
+  }
+  const last = s[s.length-1];
+  $("sNow").innerHTML = f1(last.tr) + " <small>kg</small>";
+  for (const [id, n] of [["s7",7],["s30",30]]){
+    const base = trendAt(s, last.day - n);
+    const first = s[0].day <= last.day - n;
+    if (base === null || !first){ $(id).innerHTML = "–"; continue; }
+    const diff = last.tr - base;
+    $(id).innerHTML = (diff > 0 ? "+" : diff < 0 ? "−" : "") + f1(Math.abs(diff)) + " <small>kg</small>";
+  }
+  drawChart(s, last);
+  const rows = state.weights.slice(-30).reverse().map((w,i) => {
+    const t = w.t;
+    return '<div class="row"><div><b>'+f1(w.kg)+' kg</b></div><div class="d">'+fd(t)+' '+t.slice(11)+'</div><button class="x" data-t="'+t+'" aria-label="Slet">×</button></div>';
+  });
+  $("list").innerHTML = rows.join("");
+}
+
+function drawChart(s, last){
+  const from = range ? last.day - range : s[0].day;
+  const pts = s.filter(p => p.day >= from);
+  const W = 360, H = 210, L = 38, R = 10, T = 12, B = 26;
+  if (!pts.length){ $("chart").innerHTML = '<div class="empty">Ingen data i perioden</div>'; return; }
+  let lo = Math.min(...pts.map(p => Math.min(p.w, p.tr))), hi = Math.max(...pts.map(p => Math.max(p.w, p.tr)));
+  if (hi - lo < 1){ lo -= .5; hi += .5; }
+  const pad = (hi - lo) * .12; lo -= pad; hi += pad;
+  const x0 = pts[0].day, x1 = Math.max(pts[pts.length-1].day, x0 + 1);
+  const X = d => L + (d - x0) / (x1 - x0) * (W - L - R);
+  const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = "";
+  for (let i = 0; i < 4; i++){
+    const v = lo + (hi - lo) * i / 3, y = Y(v);
+    g += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2c2c2c"/><text x="'+(L-6)+'" y="'+(y+4)+'" fill="#9a9a9a" font-size="11" text-anchor="end">'+f1(v)+'</text>';
+  }
+  const line = pts.map((p,i) => (i ? "L" : "M") + X(p.day).toFixed(1) + " " + Y(p.tr).toFixed(1)).join(" ");
+  const dots = pts.map(p => '<circle cx="'+X(p.day).toFixed(1)+'" cy="'+Y(p.w).toFixed(1)+'" r="3" fill="none" stroke="#6fbf8e" stroke-width="1.6"/>').join("");
+  const lab = '<text x="'+L+'" y="'+(H-6)+'" fill="#9a9a9a" font-size="11">'+fd(pts[0].d).slice(0,5)+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" fill="#9a9a9a" font-size="11" text-anchor="end">'+fd(pts[pts.length-1].d).slice(0,5)+'</text>';
+  $("chart").innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vægttrend">'+g+dots+'<path d="'+line+'" fill="none" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+lab+'</svg>';
+}
+
+function say(t, cls){ const m = $("msg"); m.textContent = t; m.className = "msg " + (cls || ""); }
+
+/* ---------- handlinger ---------- */
+$("seg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  range = +b.dataset.r;
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("bHealth").addEventListener("click", () => {
+  $("bPaste").classList.add("pulse");
+  say("Genvejen kører. Kom tilbage hertil og tryk 2. Indsæt.");
+  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT);
+});
+function useText(text){
+  const arr = parseWeights(text);
+  if (!arr.length){ say("Jeg kunne ikke finde nogen vægte i teksten. Kørte genvejen?", "err"); return; }
+  const n = mergeWeights(arr);
+  $("bPaste").classList.remove("pulse");
+  say(n ? n + " nye målinger tilføjet (" + arr.length + " læst)." : "Ingen nye målinger. Alt var allerede gemt.", "ok");
+  render();
+}
+$("bPaste").addEventListener("click", async () => {
+  try { useText(await navigator.clipboard.readText()); }
+  catch(e){ say("Din telefon afviste at læse udklipsholderen. Brug feltet under Data og backup.", "err"); $("ta").closest("details").open = true; }
+});
+$("bTa").addEventListener("click", () => useText($("ta").value));
+$("bAdd").addEventListener("click", () => {
+  const v = parseFloat($("manual").value.replace(",", "."));
+  if (!(v >= 20 && v <= 400)){ say("Skriv en vægt mellem 20 og 400 kg.", "err"); return; }
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const t = d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
+  mergeWeights([{t, kg: Math.round(v*10)/10}]);
+  $("manual").value = ""; say("Gemt.", "ok"); render();
+});
+$("list").addEventListener("click", e => {
+  const b = e.target.closest(".x"); if (!b) return;
+  if (!confirm("Slet denne måling?")) return;
+  state.weights = state.weights.filter(w => w.t !== b.dataset.t); save(); render();
+});
+$("bExport").addEventListener("click", async () => {
+  const csv = "dato;kg\n" + state.weights.map(w => w.t + ";" + w.kg.toFixed(1)).join("\n") + "\n";
+  const file = new File([csv], "makro-vaegt.csv", {type: "text/csv"});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: "Makro vægt"}); return; }
+  } catch(e){ if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+});
+$("bImport").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  useText(await f.text()); e.target.value = "";
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && $("bPaste").classList.contains("pulse")) say("Tilbage igen. Tryk nu 2. Indsæt.");
+});
+
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
