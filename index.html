@@ -814,7 +814,7 @@ function goalInfo(){
   const s = dailySeries(), last = s[s.length-1], G = state.goalKg, P = state.plan;
   if (!last || !(G > 0)) return null;
   const start = s[0].w, left = last.tr - G, dir = left > 0 ? -1 : 1;
-  const fmt = wk => { const d = pdk(addD(today(), Math.round(wk*7))); return MONTHS[d.getMonth()]+" "+d.getFullYear(); };
+  const fmt = wk => { const d = pdk(addD(today(), Math.round(wk*7))); return d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear(); };
   const o = {tr: last.tr, G, start, left, done: Math.abs(left) < 0.3 || (P.mode === "tab" && left <= 0) || (P.mode === "tag" && left >= 0), prog: null, act: null, plan: null};
   if (Math.abs(start - G) > 0.5) o.prog = Math.max(0, Math.min(1, (start - last.tr)/(start - G)));
   if (o.done) return o;
@@ -837,7 +837,7 @@ function etaText(){
   const g = goalInfo();
   if (!g) return "";
   if (g.done) return "Du er nået målvægten.";
-  if (g.act && g.act.ok) return g.act.date ? "Målvægt "+f1(g.G)+" kg ca. "+g.act.date+", ud fra dit tempo de seneste "+(g.act.n/7)+" uger. Datoen opdateres, hver gang du vejer dig." : "Med dit tempo nu tager det mere end 3 år.";
+  if (g.act && g.act.ok) return g.act.date ? "Målvægt "+f1(g.G)+" kg "+g.act.date+", ud fra dit tempo de seneste "+(g.act.n/7)+" uger. Datoen opdateres, hver gang du vejer dig." : "Med dit tempo nu tager det mere end 3 år.";
   return "Ingen dato endnu. Vægten bevæger sig ikke mod målet lige nu.";
 }
 function goalCard(){
@@ -846,8 +846,8 @@ function goalCard(){
   if (g.done) return '<button class="card" data-act="tab" data-tab="strategi" style="width:100%;border:0;text-align:left"><div class="mut small">Mål</div><div class="stat" style="font-size:22px">Målvægt nået</div><div class="mut small" style="margin-top:4px">Trend '+f1(g.tr)+' kg. Mål '+f1(g.G)+' kg.</div>'+bar+'</button>';
   let big, sub = "";
   if (g.act && g.act.ok){
-    big = g.act.date ? "Ca. "+g.act.date : "Mere end 3 år";
-    sub = "Ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).";
+    big = g.act.date ? g.act.date : "Mere end 3 år";
+    sub = "Estimat ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).";
   } else if (g.act){
     big = "Ingen dato endnu";
     sub = "Vægttrenden går ikke mod målet lige nu ("+signed(g.act.perWk)+" kg pr. uge de seneste "+(g.act.n/7)+" uger).";
