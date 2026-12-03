@@ -183,9 +183,10 @@ svg.ch{width:100%;height:auto;display:block}
 
 <script>
 "use strict";
+let expCache = null;
 const KEY = "makro.v1", UIKEY = "makro.ui", SHORTCUT = "Send vægt";
 const MEALS = ["Morgenmad", "Frokost", "Aftensmad", "Snacks"];
-const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, lastBackup: null};
+const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: []};
 const CLAUDE_PROMPT = "Vurdér kalorier og makroer for maden (billede eller beskrivelse). Svar KUN med én linje pr. ret i dette format og ingen anden tekst:\nCLAUDE|<Morgenmad/Frokost/Aftensmad/Snacks>|<navn>|<mængde, fx 350 g>|<kcal> kcal|P<protein i g>|K<kulhydrat i g>|F<fedt i g>";
 
 /* ---------- lager ---------- */
@@ -198,12 +199,16 @@ function fresh(s){
   if (!Array.isArray(o.foods)) o.foods = [];
   if (!Array.isArray(o.recipes)) o.recipes = [];
   if (!o.log || typeof o.log !== "object" || Array.isArray(o.log)) o.log = {};
+  if (!o.hist || typeof o.hist !== "object" || Array.isArray(o.hist)) o.hist = {};
+  if (!Array.isArray(o.checkins)) o.checkins = [];
+  o.plan = Object.assign({}, DEF.plan, s.plan || {});
   o.v = 2;
   return o;
 }
 function load(){ try { return fresh(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return fresh({}); } }
 let state = load();
 function save(){
+  expCache = null;
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
   catch(e){ toast("Kunne ikke gemme. Telefonens lager er fuldt.", null, true); return false; }
 }
@@ -751,6 +756,107 @@ function sparkSvg(s){
   return '<svg width="100%" height="44" viewBox="0 0 150 44" preserveAspectRatio="none" aria-hidden="true" style="margin-top:6px;display:block"><path d="'+d+'" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 }
 
+/* ---------- forbrug (beregnet ud fra vægttrend og indtag) ---------- */
+// Tilpasset til din MacroFactor-historik: gennemsnitlig afvigelse ca. 15 kcal/dag (aug.–dec. 2026).
+const EXP_W = 21, EXP_A = 0.015, EXP_RHO = 6500, EXP_MIN = 500, KCAL_KG = 7700;
+const histDay = k => { const h = state.hist[k]; return h ? {kcal: h[0], p: h[1], f: h[2], c: h[3]} : null; };
+function dayTotal(k){ const it = state.log[k]; if (it && it.length) return sum(it); return histDay(k); }
+const dayFromNum = n => { const d = new Date(n*864e5); return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()); };
+function expSeries(){
+  const key = today();
+  if (expCache && expCache.key === key) return expCache.v;
+  const s = dailySeries(), td = dayNum(today()), out = [];
+  const kc = {};
+  for (const k of Object.keys(state.log)) { const t = dayTotal(k); if (t) kc[dayNum(k)] = t.kcal; }
+  for (const k of Object.keys(state.hist)) { const n = dayNum(k); if (kc[n] == null) kc[n] = state.hist[k][0]; }
+  const kdays = Object.keys(kc).map(Number).sort((a, b) => a - b);
+  let start, E;
+  if (state.expPrior){ start = dayNum(state.expPrior.d); E = state.expPrior.kcal; }
+  else if (kdays.length){ start = kdays[0]; E = state.expenditure; }
+  if (start == null || !s.length){ expCache = {key, v: out}; return out; }
+  for (let d = start; d < td; d++){
+    let n = 0, tot = 0;
+    for (let i = d - EXP_W + 1; i <= d; i++){ const v = kc[i]; if (v != null && v >= EXP_MIN){ n++; tot += v; } }
+    let used = false;
+    if (n >= EXP_W/2){
+      const a = trendAt(s, d), b = trendAt(s, d - EXP_W);
+      if (a != null && b != null && s[0].day <= d - EXP_W){ E += EXP_A*((tot/n - EXP_RHO*(a - b)/EXP_W) - E); used = true; }
+    }
+    out.push({day: d, d: dayFromNum(d), E, used, n});
+  }
+  expCache = {key, v: out}; return out;
+}
+function expNow(){
+  const x = expSeries(), last = x[x.length-1];
+  if (!last || !x.some(p => p.used)) return {kcal: state.expenditure, auto: false, n: 0};
+  const wk = x.length > 7 ? x[x.length-8].E : null;
+  return {kcal: last.E, auto: true, n: last.n, wk: wk == null ? null : last.E - wk};
+}
+const WD = ["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];
+function checkinCalc(){
+  const P = state.plan, ex = expNow(), s = dailySeries(), last = s[s.length-1];
+  if (!last) return null;
+  const W = last.tr, sign = P.mode === "tab" ? -1 : P.mode === "tag" ? 1 : 0;
+  const kcal = Math.round(ex.kcal + sign*P.rate/100*W*KCAL_KG/7);
+  const p = Math.round(P.ppk*W), f = Math.round(kcal*P.fatPct/100/9);
+  const c = Math.max(0, Math.round((kcal - 4*p - 9*f)/4));
+  return {kcal, p, f, c, exp: Math.round(ex.kcal), auto: ex.auto, n: ex.n, tr: W, weekly: sign*P.rate/100*W};
+}
+function nextCheckin(){
+  const lc = state.checkins.length ? state.checkins[state.checkins.length-1].d : null;
+  const td = today();
+  if (!lc || dayNum(td) - dayNum(lc) >= 7) return {due: true, d: td};
+  let k = addD(lc, 1); while (pdk(k).getDay() !== state.plan.day) k = addD(k, 1);
+  if (dayNum(k) - dayNum(lc) < 4) { k = addD(k, 7); }
+  return {due: dayNum(td) >= dayNum(k), d: k};
+}
+function etaText(){
+  const s = dailySeries(), last = s[s.length-1], P = state.plan;
+  if (!last || P.mode === "hold" || !(state.goalKg > 0)) return "";
+  const diff = state.goalKg - last.tr;
+  if ((P.mode === "tab" && diff >= 0) || (P.mode === "tag" && diff <= 0)) return "Du er nået målvægten.";
+  const weeks = Math.abs(Math.log(state.goalKg/last.tr)/Math.log(1 + (P.mode === "tab" ? -1 : 1)*P.rate/100));
+  const d = pdk(addD(today(), Math.round(weeks*7)));
+  return "Målvægt "+f1(state.goalKg)+" kg om ca. "+Math.round(weeks)+" uger ("+MONTHS[d.getMonth()]+" "+d.getFullYear()+")";
+}
+function checkinSheet(){
+  const r = checkinCalc();
+  if (!r){ toast("Hent din vægt først.", null, true); return; }
+  const T = state.targets, row = (lab, a, b, u) => '<div class="tline"><span>'+lab+'</span><span><span class="mut">'+int(a)+' →</span> <b>'+int(b)+'</b> <span class="mut small">'+u+'</span></span></div>';
+  const low = r.kcal < 1500;
+  openSheet('<h2 style="padding-right:40px">Ugentligt check-in</h2>'
+    + '<div class="note">'+(r.auto ? "Dit forbrug er beregnet til <b>"+int(r.exp)+" kcal</b> ud fra din vægttrend og "+r.n+" af de sidste 21 dage med mad."
+        : "Der er ikke nok data endnu (mindst 11 af 21 dage med mad og vægt), så jeg bruger dit startgæt på "+int(r.exp)+" kcal.")
+    + " Trend: "+f1(r.tr)+" kg. Plan: "+(state.plan.mode === "hold" ? "hold vægten" : signed(r.weekly)+" kg pr. uge")+".</div>"
+    + '<div class="card" style="margin-top:12px">'+row("Kalorier", T.kcal, r.kcal, "kcal")+row("Protein", T.p, r.p, "g")+row("Fedt", T.f, r.f, "g")+row("Kulhydrat", T.c, r.c, "g")+'</div>'
+    + (low ? '<div class="note warn">Under 1.500 kcal om dagen er meget lidt for dig. Overvej et langsommere tempo.</div>' : "")
+    + '<div style="margin-top:14px"><button class="btn pri" id="ciOk">Brug de nye mål</button></div><button class="btn" id="ciKeep" style="margin-top:8px">Behold mine mål</button>');
+  const done = use => {
+    state.checkins.push({d: today(), exp: r.exp, tr: Math.round(r.tr*100)/100, kcal: r.kcal, p: r.p, f: r.f, c: r.c, used: use});
+    if (use) state.targets = {kcal: r.kcal, p: r.p, f: r.f, c: r.c};
+    save(); closeSheet(); render(); toast(use ? "Nye mål gemt." : "Check-in gemt. Dine mål er uændrede.");
+  };
+  $("ciOk").onclick = () => done(true);
+  $("ciKeep").onclick = () => done(false);
+}
+
+/* ---------- import af MacroFactor-historik ---------- */
+function importHistory(o){
+  let days = 0, ws = 0, fds = 0;
+  for (const [k, v] of Object.entries(o.hist || {})){ if (Array.isArray(v) && v[0] > 0){ state.hist[k] = v; days++; } }
+  const haveDay = new Set(state.weights.map(w => w.t.slice(0, 10)));
+  for (const w of o.weights || []){ const d = String(w.t).slice(0, 10); if (!haveDay.has(d) && w.kg >= 20 && w.kg <= 400){ state.weights.push({t: d+"T07:00", kg: w.kg}); haveDay.add(d); ws++; } }
+  state.weights.sort((a, b) => a.t < b.t ? -1 : 1);
+  if (o.expPrior && o.expPrior.d && o.expPrior.kcal > 0) state.expPrior = o.expPrior;
+  if (o.plan) state.plan = Object.assign({}, state.plan, o.plan);
+  if (o.goalKg > 0) state.goalKg = o.goalKg;
+  const names = new Set(state.foods.map(f => f.name.toLowerCase()));
+  for (const f of o.foods || []) if (f && f.name && !names.has(f.name.toLowerCase())){ state.foods.push(Object.assign({id: uid()}, f)); names.add(f.name.toLowerCase()); fds++; }
+  state.foods.sort((a, b) => a.name.localeCompare(b.name, "da"));
+  save();
+  return {days, ws, fds};
+}
+
 /* ---------- OVERBLIK ---------- */
 function bar(lab, v, T, col){
   const pct = Math.min(100, T ? v/T*100 : 0);
@@ -760,28 +866,29 @@ R.overblik = () => {
   const k = today(), t = sum(dayItems(k)), T = state.targets;
   const left = T.kcal - t.kcal, over = left < 0, frac = Math.max(0, Math.min(1, t.kcal/(T.kcal || 1))), C = 2*Math.PI*60;
   const s = dailySeries(), last = s[s.length-1], ch = s.length ? trendChange(s, 30) : null;
+  const ex = expNow();
   const hasData = Object.keys(state.log).length || state.foods.length || state.recipes.length;
   const needBackup = hasData && (!state.lastBackup || (pdk(today()) - pdk(state.lastBackup))/864e5 > 7);
   $("v-overblik").innerHTML =
     '<div class="mut small" style="margin-top:6px">'+cap(longDate(k))+'</div><h1>I dag</h1>'
   + '<button class="card ringcard" data-act="tab" data-tab="madlog" style="width:100%;border:0;text-align:left"><div class="ring"><svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="60" fill="none" stroke="#2a2a2a" stroke-width="13"/><circle cx="70" cy="70" r="60" fill="none" stroke="'+(over ? "var(--bad)" : "var(--acc)")+'" stroke-width="13" stroke-linecap="round" stroke-dasharray="'+(frac*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 70 70)"/></svg>'
   + '<div class="in"><div class="big">'+int(Math.abs(left))+'</div><div class="mut small" style="margin-top:4px">kcal '+(over ? "over" : "tilbage")+'</div></div></div>'
-  + '<div class="kv"><div><div class="l">Indtaget</div><div class="v">'+int(t.kcal)+' kcal</div></div><div><div class="l">Mål</div><div class="v">'+int(T.kcal)+' kcal</div></div><div><div class="l">Forbrug</div><div class="v">'+int(state.expenditure)+' kcal</div></div></div></button>'
+  + '<div class="kv"><div><div class="l">Indtaget</div><div class="v">'+int(t.kcal)+' kcal</div></div><div><div class="l">Mål</div><div class="v">'+int(T.kcal)+' kcal</div></div><div><div class="l">Forbrug</div><div class="v">'+int(ex.kcal)+' kcal</div></div></div></button>'
   + '<div class="card">'+bar("Protein", t.p, T.p, "var(--acc)")+bar("Fedt", t.f, T.f, "var(--fat)")+bar("Kulhydrat", t.c, T.c, "var(--carb)")+'</div>'
   + '<div class="duo"><button class="card" data-act="sub" data-sub="vaegt"><div class="mut small">Vægttrend</div><div class="stat">'+(last ? f1(last.tr) : "–")+' <small>kg</small></div>'+(last ? sparkSvg(s) : "")
   + '<div class="small" style="margin-top:4px;color:'+(ch !== null && ch < 0 ? "var(--good)" : "var(--mut)")+'">'+(ch !== null ? signed(ch)+" kg på 30 dage" : last ? "Mindre end 30 dages data" : "Tryk for at hente vægt")+'</div></button>'
-  + '<button class="card" data-act="tab" data-tab="strategi"><div class="mut small">Forbrug</div><div class="stat">'+int(state.expenditure)+' <small>kcal</small></div><div class="mut small" style="margin-top:14px;line-height:1.4">Sat under Strategi. Automatisk beregning kommer i et senere trin.</div></button></div>'
+  + '<button class="card" data-act="tab" data-tab="strategi"><div class="mut small">Forbrug</div><div class="stat">'+int(ex.kcal)+' <small>kcal</small></div><div class="small" style="margin-top:14px;line-height:1.4;color:var(--mut)">'+(ex.auto ? (ex.wk != null && Math.round(ex.wk) ? (ex.wk > 0 ? "+" : "−")+int(Math.abs(ex.wk))+" kcal på 7 dage" : "Beregnet ud fra vægt og mad") : "Startgæt. Beregnes, når der er nok data.")+(nextCheckin().due ? '<br><span style="color:var(--acc)">Check-in klar</span>' : "")+'</div></button></div>'
   + (needBackup ? '<button class="card" data-act="sub" data-sub="backup" style="width:100%;border:0;text-align:left"><div style="font-weight:600">Husk at tage en backup</div><div class="mut small" style="margin-top:4px">Dine data ligger kun på telefonen. '+(state.lastBackup ? "Sidste backup: "+longDate(state.lastBackup)+"." : "Du har ikke taget en endnu.")+'</div></button>' : "");
 };
 
 /* ---------- MADLOG ---------- */
 R.madlog = () => {
-  const k = ui.day, items = dayItems(k), t = sum(items), T = state.targets, td = today();
+  const k = ui.day, items = dayItems(k), hd = !items.length ? histDay(k) : null, t = hd || sum(items), T = state.targets, td = today();
   const d = pdk(k), mon = addD(k, -((d.getDay()+6)%7));
   let strip = "";
   for (let i = 0; i < 7; i++){
     const dd = addD(mon, i), dt = pdk(dd);
-    strip += '<button class="d'+(dd === k ? " sel" : "")+(dd === td ? " today" : "")+((state.log[dd] || []).length ? " has" : "")+'" data-act="day" data-k="'+dd+'" aria-label="'+longDate(dd)+'"><span class="w">'+["Man","Tir","Ons","Tor","Fre","Lør","Søn"][i]+'</span><span class="n">'+dt.getDate()+'</span><span class="dt"></span></button>';
+    strip += '<button class="d'+(dd === k ? " sel" : "")+(dd === td ? " today" : "")+((state.log[dd] || []).length || state.hist[dd] ? " has" : "")+'" data-act="day" data-k="'+dd+'" aria-label="'+longDate(dd)+'"><span class="w">'+["Man","Tir","Ons","Tor","Fre","Lør","Søn"][i]+'</span><span class="n">'+dt.getDate()+'</span><span class="dt"></span></button>';
   }
   const yest = dayItems(addD(k, -1));
   let meals = "";
@@ -799,6 +906,7 @@ R.madlog = () => {
     '<div class="top"><h1>Madlog</h1><span class="mut small">'+int(t.kcal)+' / '+int(T.kcal)+' kcal</span></div>'
   + '<div class="week"><button class="arr" data-act="week" data-n="-7" aria-label="Forrige uge">‹</button>'+strip+'<button class="arr" data-act="week" data-n="7" aria-label="Næste uge">›</button></div>'
   + '<div class="daysum"><span><b>'+dayLabel(k)+'</b></span><span>Protein <b>'+int(t.p)+'</b>/'+int(T.p)+' g</span><span>Fedt <b>'+int(t.f)+'</b>/'+int(T.f)+' g</span><span>Kulh. <b>'+int(t.c)+'</b>/'+int(T.c)+' g</span></div>'
+  + (hd ? '<div class="card"><div style="font-weight:600">Fra MacroFactor</div><div class="mut small" style="margin-top:4px">'+int(hd.kcal)+' kcal · P '+int(hd.p)+' · F '+int(hd.f)+' · K '+int(hd.c)+'. Kun dagens total blev importeret. Mad du logger her, erstatter den.</div></div>' : "")
   + meals
   + (k !== td ? '<div style="margin-top:14px"><button class="btn" data-act="day" data-k="'+td+'">Gå til i dag</button></div>' : "");
 };
@@ -841,15 +949,44 @@ function rResults(){
 
 /* ---------- STRATEGI ---------- */
 R.strategi = () => {
-  const T = state.targets, s = dailySeries(), last = s[s.length-1];
+  const T = state.targets, P = state.plan, s = dailySeries(), last = s[s.length-1], ex = expNow(), nc = nextCheckin();
+  const lc = state.checkins[state.checkins.length-1];
   const fld = (id, lab, val, unit) => '<div class="tline"><label for="'+id+'">'+lab+'</label><span><input id="'+id+'" inputmode="decimal" value="'+fa(val)+'"> <span class="mut small">'+unit+'</span></span></div>';
+  const ch4 = last ? trendChange(s, 28) : null;
   $("v-strategi").innerHTML =
     '<div class="top"><h1>Strategi</h1></div>'
-  + '<div class="card"><div class="mut small">Ugentligt check-in</div><div style="font-size:20px;font-weight:700;margin-top:2px">Kommer i et senere trin</div><div class="mut small" style="margin-top:6px;line-height:1.45">Når det er bygget, regner appen dit forbrug ud fra vægttrend og indtag og foreslår nye mål hver uge. Indtil da sætter du målene selv herunder (de er sat fra din MacroFactor).</div></div>'
-  + '<div class="card"><h2 style="margin-bottom:6px">Daglige mål</h2>'+fld("tK","Kalorier",T.kcal,"kcal")+fld("tP","Protein",T.p,"g")+fld("tF","Fedt",T.f,"g")+fld("tC","Kulhydrat",T.c,"g")+'<div id="tHint" class="small" style="margin-top:8px"></div></div>'
-  + '<div class="card"><h2 style="margin-bottom:6px">Krop og forbrug</h2>'+fld("tE","Forbrug",state.expenditure,"kcal")+fld("tG","Målvægt",state.goalKg,"kg")
-  + '<div class="tline"><span>Vægttrend nu</span><b>'+(last ? f1(last.tr)+" kg" : "–")+'</b></div></div>'
-  + '<div style="margin-top:14px"><button class="btn pri" data-act="tsave">Gem mål</button></div>';
+  + '<div class="card"><div class="mut small">Ugentligt check-in · '+WD[P.day]+'</div>'
+  + '<div style="font-size:20px;font-weight:700;margin-top:2px">'+(nc.due ? "Klar nu" : "Næste: "+longDate(nc.d))+'</div>'
+  + '<div class="tline"><span>Forbrug</span><b>'+int(ex.kcal)+' kcal'+(ex.auto ? "" : " (startgæt)")+'</b></div>'
+  + '<div class="tline"><span>Vægttrend</span><b>'+(last ? f1(last.tr)+" kg" : "–")+'</b></div>'
+  + '<div class="tline"><span>Seneste 4 uger</span><b>'+(ch4 != null ? signed(ch4/4)+" kg/uge" : "–")+'</b></div>'
+  + '<div class="mut small" style="margin-top:8px;line-height:1.45">'+(ex.auto ? "Forbruget er beregnet ud fra din vægttrend og "+ex.n+" af de sidste 21 dage med mad." : "Forbruget beregnes, når der er mindst 11 af 21 dage med mad og vægt.")+(lc ? " Sidste check-in: "+longDate(lc.d)+"." : "")+'</div>'
+  + '<div style="margin-top:12px"><button class="btn'+(nc.due ? " pri" : "")+'" data-act="checkin">'+(nc.due ? "Lav check-in" : "Lav check-in nu alligevel")+'</button></div></div>'
+  + '<div class="card"><h2 style="margin-bottom:10px">Plan</h2>'
+  + '<div class="seg" id="pMode"><button data-m="tab">Tab</button><button data-m="hold">Hold</button><button data-m="tag">Tag på</button></div>'
+  + '<div id="pRateW">'+fld("pR","Tempo",P.rate,"% pr. uge")+'<div class="mut small" id="pRateHint" style="margin-top:4px"></div></div>'
+  + fld("tG","Målvægt",state.goalKg,"kg")+fld("pPk","Protein",P.ppk,"g pr. kg")+fld("pFat","Fedt",P.fatPct,"% af kcal")
+  + '<div class="tline"><label for="pDay">Check-in dag</label><select id="pDay" class="chip">'+[1,2,3,4,5,6,0].map(i => '<option value="'+i+'"'+(i === P.day ? " selected" : "")+'>'+cap(WD[i])+'</option>').join("")+'</select></div>'
+  + '<div class="mut small" id="pEta" style="margin-top:8px">'+esc(etaText())+'</div></div>'
+  + '<div class="card"><h2 style="margin-bottom:6px">Daglige mål</h2><div class="mut small" style="margin-bottom:4px">Sættes af check-in. Du kan også rette dem selv.</div>'+fld("tK","Kalorier",T.kcal,"kcal")+fld("tP","Protein",T.p,"g")+fld("tF","Fedt",T.f,"g")+fld("tC","Kulhydrat",T.c,"g")+'<div id="tHint" class="small" style="margin-top:8px"></div></div>'
+  + '<details class="card"><summary class="mut small">Startgæt for forbrug</summary>'+fld("tE","Startgæt",state.expenditure,"kcal")+'<div class="mut small" style="margin-top:6px;line-height:1.45">Bruges kun, indtil der er data nok'+(state.expPrior ? ". Din MacroFactor-historik bruges som start, så den her ændrer ikke noget lige nu." : ".")+'</div></details>'
+  + '<div style="margin-top:14px"><button class="btn pri" data-act="tsave">Gem</button></div>';
+  let mode = P.mode;
+  const setM = m => {
+    mode = m;
+    $("pMode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+    $("pRateW").style.display = m === "hold" ? "none" : "";
+    rateHint();
+  };
+  const rateHint = () => {
+    const r = num($("pR").value);
+    $("pRateHint").textContent = last && r > 0 ? "≈ "+f1(r/100*last.tr)+" kg pr. uge ved din vægt nu" : "";
+  };
+  $("pMode").querySelectorAll("button").forEach(b => b.onclick = () => setM(b.dataset.m));
+  $("pMode").dataset.get = "";
+  $("v-strategi")._mode = () => mode;
+  $("pR").addEventListener("input", rateHint);
+  setM(mode);
   const hint = () => {
     const k = num($("tK").value), m = 4*nz($("tP").value) + 9*nz($("tF").value) + 4*nz($("tC").value);
     const off = Math.abs(m - k) > 50;
@@ -866,7 +1003,7 @@ R.mere = () => {
   + '<button data-act="sub" data-sub="foods"><span>Egne fødevarer</span><span class="mut">'+state.foods.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="recipes"><span>Opskrifter</span><span class="mut">'+state.recipes.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="backup"><span>Data og backup</span><span class="mut">'+(state.lastBackup ? fd5(state.lastBackup) : "ingen")+' ›</span></button></div>'
-  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 2. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
+  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 3. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
 };
 
 /* ---------- VÆGT ---------- */
@@ -940,6 +1077,8 @@ R.backup = () => {
   $("v-backup").innerHTML = '<button class="back" data-act="back">‹ Tilbage</button><h1>Data og backup</h1>'
   + '<div class="card"><div style="font-weight:600">Fuld backup</div><div class="mut small" style="margin-top:4px;line-height:1.45">Gemmer alt: mad, fødevarer, opskrifter, vægt og mål i én fil. Vælg „Gem i Filer“ og læg den i iCloud Drive.<br>Sidste backup: '+(state.lastBackup ? longDate(state.lastBackup) : "ingen")+'.</div>'
   + '<div class="row2"><button class="btn pri" data-act="bexport">Tag backup</button><button class="btn" data-act="bimport">Gendan backup</button></div></div>'
+  + '<div class="card"><div style="font-weight:600">Historik fra MacroFactor</div><div class="mut small" style="margin-top:4px;line-height:1.45">'+(Object.keys(state.hist).length ? Object.keys(state.hist).length+" dage er importeret." : "Vælg filen makro-macrofactor.json, som Claude har lavet til dig.")+'</div>'
+  + '<div style="margin-top:12px"><button class="btn" data-act="bimport">Importér fil</button></div></div>'
   + '<div class="card"><div style="font-weight:600">Vægt som CSV</div><div class="mut small" style="margin-top:4px">Til regneark eller andre apps.</div>'
   + '<div class="row2"><button class="btn" data-act="cexport">Eksportér CSV</button><button class="btn" data-act="cimport">Importér CSV</button></div></div>'
   + '<p class="mut small" style="margin:16px 4px;line-height:1.5">'+Object.keys(state.log).length+' dage med mad · '+state.foods.length+' fødevarer · '+state.recipes.length+' opskrifter · '+state.weights.length+' vægte.</p>';
@@ -1013,10 +1152,15 @@ const A = {
   tsave: () => {
     const v = id => num($(id).value);
     const k = v("tK"), p = v("tP"), f = v("tF"), c = v("tC"), e = v("tE"), g = v("tG");
+    const r = v("pR"), pk = v("pPk"), fp = v("pFat"), mode = $("v-strategi")._mode();
     if (![k, p, f, c, e].every(x => x >= 0) || !(k > 0)){ toast("Tjek tallene – et felt er tomt eller forkert.", null, true); return; }
+    if (mode !== "hold" && !(r > 0 && r <= 1.5)){ toast("Tempo skal være mellem 0,1 og 1,5 % pr. uge.", null, true); return; }
+    if (!(pk > 0 && pk <= 3.5) || !(fp >= 10 && fp <= 60)){ toast("Tjek protein (g pr. kg) og fedt (%).", null, true); return; }
     state.targets = {kcal: k, p, f, c}; state.expenditure = e; if (g > 0) state.goalKg = g;
-    save(); render(); toast("Mål gemt.");
+    state.plan = Object.assign({}, state.plan, {mode, rate: mode === "hold" ? state.plan.rate : r, ppk: pk, fatPct: fp, day: +$("pDay").value});
+    save(); render(); toast("Gemt.");
   },
+  checkin: () => checkinSheet(),
   wrange: b => { wRange = +b.dataset.r; render(); },
   whealth: () => { wPulse = true; wMsg = {t: "Genvejen kører. Kom tilbage hertil og tryk 2. Indsæt.", c: ""}; render(); location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT); },
   wpaste: async () => {
@@ -1052,6 +1196,12 @@ $("fileJson").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
     const o = JSON.parse(await f.text()), d = o && o.data;
+    if (o && o.app === "makro-import"){
+      const nd = Object.keys(o.hist || {}).length;
+      if (!confirm("Importér historik fra "+(o.from || "anden app")+": "+nd+" dage med mad og "+(o.weights || []).length+" vægte? Dine egne data bliver liggende.")) return;
+      const r = importHistory(o); render();
+      toast(r.days+" dage, "+r.ws+" nye vægte og "+r.fds+" fødevarer importeret."); return;
+    }
     if (!d || !Array.isArray(d.weights) || typeof d.log !== "object") throw new Error("format");
     const when = o.exported ? o.exported.slice(0, 10) : "ukendt dato";
     if (!confirm("Erstat ALLE data på telefonen med backuppen fra "+when+"?")) return;
