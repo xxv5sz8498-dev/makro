@@ -810,14 +810,66 @@ function nextCheckin(){
   if (dayNum(k) - dayNum(lc) < 4) { k = addD(k, 7); }
   return {due: dayNum(td) >= dayNum(k), d: k};
 }
+function goalInfo(){
+  const s = dailySeries(), last = s[s.length-1], G = state.goalKg, P = state.plan;
+  if (!last || !(G > 0)) return null;
+  const start = s[0].w, left = last.tr - G, dir = left > 0 ? -1 : 1;
+  const fmt = wk => { const d = pdk(addD(today(), Math.round(wk*7))); return MONTHS[d.getMonth()]+" "+d.getFullYear(); };
+  const o = {tr: last.tr, G, start, left, done: Math.abs(left) < 0.3 || (P.mode === "tab" && left <= 0) || (P.mode === "tag" && left >= 0), prog: null, act: null, plan: null};
+  if (Math.abs(start - G) > 0.5) o.prog = Math.max(0, Math.min(1, (start - last.tr)/(start - G)));
+  if (o.done) return o;
+  // faktisk tempo: trendændring de seneste 28 dage (mindst 14 dages data)
+  let n = 28, ch = trendChange(s, n);
+  if (ch === null){ n = 14; ch = trendChange(s, n); }
+  if (ch !== null){
+    const perWk = ch/n*7, toward = perWk*dir;
+    o.act = {perWk, n, ok: toward >= 0.05};
+    if (o.act.ok){ const wk = Math.abs(left)/toward; o.act.weeks = wk; o.act.date = wk > 156 ? null : fmt(wk); o.act.far = wk > 156; }
+  }
+  if (P.mode !== "hold" && ((P.mode === "tab" && dir < 0) || (P.mode === "tag" && dir > 0))){
+    const wk = Math.abs(Math.log(G/last.tr)/Math.log(1 + dir*P.rate/100));
+    o.plan = {weeks: wk, date: fmt(wk), perWk: dir*P.rate/100*last.tr};
+    if (o.act && o.act.ok) o.plan.diffWeeks = o.act.weeks - wk;
+  }
+  return o;
+}
 function etaText(){
-  const s = dailySeries(), last = s[s.length-1], P = state.plan;
-  if (!last || P.mode === "hold" || !(state.goalKg > 0)) return "";
-  const diff = state.goalKg - last.tr;
-  if ((P.mode === "tab" && diff >= 0) || (P.mode === "tag" && diff <= 0)) return "Du er nået målvægten.";
-  const weeks = Math.abs(Math.log(state.goalKg/last.tr)/Math.log(1 + (P.mode === "tab" ? -1 : 1)*P.rate/100));
-  const d = pdk(addD(today(), Math.round(weeks*7)));
-  return "Målvægt "+f1(state.goalKg)+" kg om ca. "+Math.round(weeks)+" uger ("+MONTHS[d.getMonth()]+" "+d.getFullYear()+")";
+  const g = goalInfo();
+  if (!g) return "";
+  if (g.done) return "Du er nået målvægten.";
+  const parts = [];
+  if (g.act && g.act.ok) parts.push(g.act.date ? "Med dit tempo nu: ca. "+g.act.date : "Med dit tempo nu: mere end 3 år");
+  if (g.plan) parts.push("Følger du planen: ca. "+g.plan.date);
+  return parts.join(" · ") || "Ingen dato endnu. Vægten bevæger sig ikke mod målet lige nu.";
+}
+function goalCard(){
+  const g = goalInfo(); if (!g) return "";
+  const bar = g.prog === null ? "" : '<div class="bt" style="margin-top:10px"><div style="width:'+(g.prog*100).toFixed(1)+'%;background:var(--acc)"></div></div>';
+  if (g.done) return '<button class="card" data-act="tab" data-tab="strategi" style="width:100%;border:0;text-align:left"><div class="mut small">Mål</div><div class="stat" style="font-size:22px">Målvægt nået</div><div class="mut small" style="margin-top:4px">Trend '+f1(g.tr)+' kg. Mål '+f1(g.G)+' kg.</div>'+bar+'</button>';
+  let big, sub = "";
+  if (g.act && g.act.ok){
+    big = g.act.date ? "Ca. "+g.act.date : "Mere end 3 år";
+    sub = "Ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).";
+  } else if (g.act){
+    big = "Ingen dato endnu";
+    sub = "Vægttrenden går ikke mod målet lige nu ("+signed(g.act.perWk)+" kg pr. uge de seneste "+(g.act.n/7)+" uger).";
+  } else {
+    big = "Ingen dato endnu";
+    sub = "Der skal være mindst 14 dages vægt, før jeg kan sige noget.";
+  }
+  let planLine = "";
+  if (g.plan){
+    planLine = '<div class="small" style="margin-top:6px;color:var(--mut);line-height:1.4">Følger du planen ('+signed(g.plan.perWk)+' kg pr. uge): ca. '+g.plan.date+'.';
+    if (g.plan.diffWeeks != null){
+      const w = Math.round(Math.abs(g.plan.diffWeeks));
+      if (w >= 2) planLine += ' Du er '+(g.plan.diffWeeks > 0 ? "bagud" : "foran")+' med ca. '+w+' uger.';
+      else planLine += ' Du er på sporet.';
+    }
+    planLine += '</div>';
+  }
+  return '<button class="card" data-act="tab" data-tab="strategi" style="width:100%;border:0;text-align:left"><div class="mut small">Når når du '+f1(g.G)+' kg?</div><div class="stat" style="font-size:24px;margin-top:2px">'+big+'</div>'
+    + '<div class="small" style="margin-top:4px;color:var(--mut);line-height:1.4">'+sub+'</div>'+bar
+    + '<div class="small" style="display:flex;justify-content:space-between;margin-top:6px;color:var(--mut)"><span>Start '+f1(g.start)+' kg</span><span>'+f1(Math.abs(g.left))+' kg tilbage</span></div>'+planLine+'</button>';
 }
 function checkinSheet(){
   const r = checkinCalc();
@@ -878,6 +930,7 @@ R.overblik = () => {
   + '<div class="duo"><button class="card" data-act="sub" data-sub="vaegt"><div class="mut small">Vægttrend</div><div class="stat">'+(last ? f1(last.tr) : "–")+' <small>kg</small></div>'+(last ? sparkSvg(s) : "")
   + '<div class="small" style="margin-top:4px;color:'+(ch !== null && ch < 0 ? "var(--good)" : "var(--mut)")+'">'+(ch !== null ? signed(ch)+" kg på 30 dage" : last ? "Mindre end 30 dages data" : "Tryk for at hente vægt")+'</div></button>'
   + '<button class="card" data-act="tab" data-tab="strategi"><div class="mut small">Forbrug</div><div class="stat">'+int(ex.kcal)+' <small>kcal</small></div><div class="small" style="margin-top:14px;line-height:1.4;color:var(--mut)">'+(ex.auto ? (ex.wk != null && Math.round(ex.wk) ? (ex.wk > 0 ? "+" : "−")+int(Math.abs(ex.wk))+" kcal på 7 dage" : "Beregnet ud fra vægt og mad") : "Startgæt. Beregnes, når der er nok data.")+(nextCheckin().due ? '<br><span style="color:var(--acc)">Check-in klar</span>' : "")+'</div></button></div>'
+  + goalCard()
   + (needBackup ? '<button class="card" data-act="sub" data-sub="backup" style="width:100%;border:0;text-align:left"><div style="font-weight:600">Husk at tage en backup</div><div class="mut small" style="margin-top:4px">Dine data ligger kun på telefonen. '+(state.lastBackup ? "Sidste backup: "+longDate(state.lastBackup)+"." : "Du har ikke taget en endnu.")+'</div></button>' : "");
 };
 
@@ -967,7 +1020,7 @@ R.strategi = () => {
   + '<div id="pRateW">'+fld("pR","Tempo",P.rate,"% pr. uge")+'<div class="mut small" id="pRateHint" style="margin-top:4px"></div></div>'
   + fld("tG","Målvægt",state.goalKg,"kg")+fld("pPk","Protein",P.ppk,"g pr. kg")+fld("pFat","Fedt",P.fatPct,"% af kcal")
   + '<div class="tline"><label for="pDay">Check-in dag</label><select id="pDay" class="chip">'+[1,2,3,4,5,6,0].map(i => '<option value="'+i+'"'+(i === P.day ? " selected" : "")+'>'+cap(WD[i])+'</option>').join("")+'</select></div>'
-  + '<div class="mut small" id="pEta" style="margin-top:8px">'+esc(etaText())+'</div></div>'
+  + '<div class="mut small" id="pEta" style="margin-top:8px;line-height:1.45">'+esc(etaText())+'</div></div>'
   + '<div class="card"><h2 style="margin-bottom:6px">Daglige mål</h2><div class="mut small" style="margin-bottom:4px">Sættes af check-in. Du kan også rette dem selv.</div>'+fld("tK","Kalorier",T.kcal,"kcal")+fld("tP","Protein",T.p,"g")+fld("tF","Fedt",T.f,"g")+fld("tC","Kulhydrat",T.c,"g")+'<div id="tHint" class="small" style="margin-top:8px"></div></div>'
   + '<details class="card"><summary class="mut small">Startgæt for forbrug</summary>'+fld("tE","Startgæt",state.expenditure,"kcal")+'<div class="mut small" style="margin-top:6px;line-height:1.45">Bruges kun, indtil der er data nok'+(state.expPrior ? ". Din MacroFactor-historik bruges som start, så den her ændrer ikke noget lige nu." : ".")+'</div></details>'
   + '<div style="margin-top:14px"><button class="btn pri" data-act="tsave">Gem</button></div>';
