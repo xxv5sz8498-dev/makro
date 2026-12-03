@@ -837,10 +837,8 @@ function etaText(){
   const g = goalInfo();
   if (!g) return "";
   if (g.done) return "Du er nået målvægten.";
-  const parts = [];
-  if (g.act && g.act.ok) parts.push(g.act.date ? "Med dit tempo nu: ca. "+g.act.date : "Med dit tempo nu: mere end 3 år");
-  if (g.plan) parts.push("Følger du planen: ca. "+g.plan.date);
-  return parts.join(" · ") || "Ingen dato endnu. Vægten bevæger sig ikke mod målet lige nu.";
+  if (g.act && g.act.ok) return g.act.date ? "Målvægt "+f1(g.G)+" kg ca. "+g.act.date+", ud fra dit tempo de seneste "+(g.act.n/7)+" uger. Datoen opdateres, hver gang du vejer dig." : "Med dit tempo nu tager det mere end 3 år.";
+  return "Ingen dato endnu. Vægten bevæger sig ikke mod målet lige nu.";
 }
 function goalCard(){
   const g = goalInfo(); if (!g) return "";
@@ -857,19 +855,9 @@ function goalCard(){
     big = "Ingen dato endnu";
     sub = "Der skal være mindst 14 dages vægt, før jeg kan sige noget.";
   }
-  let planLine = "";
-  if (g.plan){
-    planLine = '<div class="small" style="margin-top:6px;color:var(--mut);line-height:1.4">Følger du planen ('+signed(g.plan.perWk)+' kg pr. uge): ca. '+g.plan.date+'.';
-    if (g.plan.diffWeeks != null){
-      const w = Math.round(Math.abs(g.plan.diffWeeks));
-      if (w >= 2) planLine += ' Du er '+(g.plan.diffWeeks > 0 ? "bagud" : "foran")+' med ca. '+w+' uger.';
-      else planLine += ' Du er på sporet.';
-    }
-    planLine += '</div>';
-  }
   return '<button class="card" data-act="tab" data-tab="strategi" style="width:100%;border:0;text-align:left"><div class="mut small">Når når du '+f1(g.G)+' kg?</div><div class="stat" style="font-size:24px;margin-top:2px">'+big+'</div>'
     + '<div class="small" style="margin-top:4px;color:var(--mut);line-height:1.4">'+sub+'</div>'+bar
-    + '<div class="small" style="display:flex;justify-content:space-between;margin-top:6px;color:var(--mut)"><span>Start '+f1(g.start)+' kg</span><span>'+f1(Math.abs(g.left))+' kg tilbage</span></div>'+planLine+'</button>';
+    + '<div class="small" style="display:flex;justify-content:space-between;margin-top:6px;color:var(--mut)"><span>Start '+f1(g.start)+' kg</span><span>'+f1(Math.abs(g.left))+' kg tilbage</span></div></button>';
 }
 function checkinSheet(){
   const r = checkinCalc();
