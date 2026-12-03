@@ -12,256 +12,906 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Makro</title>
 <style>
-:root{--bg:#121212;--card:#1f1f1f;--card2:#2a2a2a;--txt:#fff;--mut:#9a9a9a;--trend:#a78bfa;--dot:#6fbf8e;--acc:#fff}
+:root{--bg:#121212;--card:#1e1e1e;--card2:#2a2a2a;--line:#2c2c2c;--txt:#f2f2f2;--mut:#a3a3a3;--acc:#a78bfa;--fat:#f5c26b;--carb:#6fb5f0;--good:#7dd3a8;--bad:#f08a7e;--dot:#6fbf8e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px)}
-h1{font-size:34px;letter-spacing:.5px;margin:6px 0 14px;font-weight:800;text-transform:uppercase}
-h2{font-size:20px;margin:26px 0 10px}
-.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.card{background:var(--card);border-radius:18px;padding:14px}
-.card .l{color:var(--mut);font-size:13px}
-.card .v{font-size:26px;font-weight:700;margin-top:4px;white-space:nowrap}
-.card .v small{font-size:14px;color:var(--mut);font-weight:500}
-.chartbox{background:var(--card);border-radius:18px;padding:12px 8px 8px;margin-top:12px}
-.seg{display:inline-flex;background:var(--card2);border-radius:999px;padding:3px;margin:0 0 6px 6px}
-.seg button{background:none;border:0;color:var(--mut);padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px}
+.view{display:none;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 112px);max-width:560px;margin:0 auto}
+.view.on{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+h1{font-size:30px;font-weight:700;margin:0;letter-spacing:-.2px}
+h2{font-size:17px;font-weight:600;margin:0}
+.h2s{margin:22px 2px 8px}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.back{background:none;border:0;color:var(--acc);font-size:17px;padding:8px 0;min-height:44px}
+.card{background:var(--card);border-radius:20px;padding:16px 18px;margin-top:14px}
+.btn{background:var(--card2);border:0;border-radius:14px;min-height:50px;padding:12px 16px;font-size:16px;font-weight:600;width:100%}
+.btn.pri{background:var(--acc);color:#121212}
+.btn.white{background:#fff;color:#000}
+.btn.danger{background:none;color:var(--bad);margin-top:8px}
+.btn.pulse{box-shadow:0 0 0 3px var(--acc)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.chip{background:var(--card);color:var(--acc);border:1px solid #3a3a3a;border-radius:999px;padding:8px 14px;font-weight:600;min-height:40px;-webkit-appearance:none;appearance:none}
+/* nav */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(22,22,22,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:6px 6px calc(env(safe-area-inset-bottom) + 4px)}
+#nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;min-height:50px;font-size:11px;font-weight:500;color:var(--mut);padding:4px 0}
+#nav button.on{color:var(--acc)}
+#nav button.plus{background:var(--acc);color:#121212;min-width:52px;width:52px;height:52px;border-radius:26px;justify-content:center}
+#nav svg{width:24px;height:24px}
+/* overblik */
+.ringcard{display:flex;align-items:center;gap:20px}
+.ring{position:relative;width:140px;height:140px;flex:none}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .big{font-size:30px;font-weight:700;line-height:1}
+.kv{display:flex;flex-direction:column;gap:10px;font-size:14px}
+.kv .l{color:var(--mut);font-size:12px}
+.kv .v{font-weight:600}
+.bar{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.bar:first-child{margin-top:0}
+.bl{display:flex;justify-content:space-between;font-size:13px}
+.bt{height:8px;background:var(--card2);border-radius:4px;overflow:hidden}
+.bt div{height:8px;border-radius:4px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.duo .card{margin-top:14px;text-align:left;border:0;width:100%;display:block}
+.stat{font-size:24px;font-weight:700;margin-top:2px}
+.stat small{font-size:13px;color:var(--mut);font-weight:500}
+/* madlog */
+.week{display:flex;align-items:stretch;gap:2px;margin-top:6px}
+.week .arr{background:none;border:0;color:var(--mut);width:30px;font-size:22px;min-height:56px}
+.week .d{flex:1;background:none;border:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;color:#d4d4d4;min-height:56px}
+.week .d .n{font-size:16px;font-weight:600}
+.week .d .w{font-size:11px;opacity:.85}
+.week .d .dt{width:5px;height:5px;border-radius:3px;background:transparent}
+.week .d.has .dt{background:var(--acc)}
+.week .d.sel{background:var(--acc);color:#121212}
+.week .d.sel .dt{background:#121212}
+.week .d.today:not(.sel) .n{color:var(--acc)}
+.daysum{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:10px 2px 0;flex-wrap:wrap}
+.daysum b{color:var(--txt);font-weight:600}
+.meal{padding:10px 18px 6px}
+.mh{display:flex;justify-content:space-between;align-items:center;min-height:34px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;text-align:left;min-height:52px}
+.item .nm{font-size:15px}
+.item .sb{font-size:12px;color:var(--mut);margin-top:2px}
+.item .kc{font-size:14px;color:#d4d4d4;white-space:nowrap}
+.mf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);gap:8px}
+.lnk{background:none;border:0;color:var(--acc);font-size:15px;font-weight:500;padding:10px 0;min-height:44px}
+.lnk.m{color:var(--mut);font-size:13px}
+/* tilføj */
+.searchrow{display:flex;gap:10px;margin-top:12px}
+.search{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:0 14px;min-height:52px;color:var(--mut)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--txt);min-width:0}
+.scan{background:var(--card2);border:0;width:52px;height:52px;border-radius:16px;color:var(--mut);flex:none}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.q{background:var(--card);border:0;border-radius:16px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:500;padding:8px 4px;text-align:center}
+.q svg{width:24px;height:24px;color:var(--acc)}
+.res{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.res:first-of-type{border-top:0}
+.res .rm{flex:1;background:none;border:0;text-align:left;padding:10px 0;min-height:56px;min-width:0}
+.res .nm{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .sb{font-size:12px;color:var(--mut);margin-top:2px}
+.res .ra{background:var(--card2);border:0;width:44px;height:44px;border-radius:22px;color:var(--acc);font-size:24px;line-height:1;flex:none}
+.tag{font-size:11px;color:var(--acc);border:1px solid #3a3a3a;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.empty{color:var(--mut);padding:22px 6px;text-align:center;font-size:14px}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:30;display:none}
+#sheet.on{display:block}
+#sheet .bgd{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#sheetPanel{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 16px);max-height:calc(100% - env(safe-area-inset-top) - 32px);overflow:auto;-webkit-overflow-scrolling:touch;background:#1a1a1a;border-radius:22px;padding:16px 18px 18px;max-width:540px;margin:0 auto}
+.sx{position:absolute;right:8px;top:8px;background:var(--card2);border:0;width:36px;height:36px;border-radius:18px;color:var(--mut);font-size:20px}
+.fld{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:13px;color:var(--mut)}
+.fld input,.fld select,textarea{background:var(--card);border:1px solid #333;border-radius:12px;color:var(--txt);padding:12px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.amt{display:flex;align-items:center;gap:10px;margin-top:14px}
+.amt input{flex:1;background:var(--card);border:1px solid #444;border-radius:14px;color:var(--txt);font-size:26px;font-weight:600;padding:10px 14px;min-width:0}
+.amt span{color:var(--mut);font-size:17px;min-width:70px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips button{background:var(--card2);border:0;border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+.m4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.m4 div{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center}
+.m4 b{display:block;font-size:18px}
+.m4 span{font-size:11px;color:var(--mut)}
+.seg{display:inline-flex;background:var(--card2);border-radius:999px;padding:3px;margin-top:12px}
+.seg button{background:none;border:0;color:var(--mut);padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;min-height:38px}
 .seg button.on{background:#fff;color:#000}
-svg{width:100%;height:auto;display:block}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-button.big{background:var(--card2);color:#fff;border:0;border-radius:16px;padding:16px;font-size:16px;font-weight:600}
-button.big.pri{background:#fff;color:#000}
-button.big.pulse{box-shadow:0 0 0 3px var(--trend)}
-.row{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #2a2a2a}
-.row:last-child{border:0}
-.row .d{color:var(--mut)}
-.row .x{background:none;border:0;color:var(--mut);font-size:20px;padding:0 6px}
-.list{background:var(--card);border-radius:18px;padding:4px 14px}
-.add{display:flex;gap:10px;margin-top:10px}
-.add input{flex:1;background:var(--card);border:1px solid #333;border-radius:14px;color:#fff;font-size:18px;padding:12px}
-.msg{margin:12px 2px 0;color:var(--mut);font-size:14px;min-height:20px}
-.msg.ok{color:var(--dot)} .msg.err{color:#f08a7e}
-textarea{width:100%;min-height:90px;background:var(--card);color:#fff;border:1px solid #333;border-radius:14px;padding:10px;font-size:14px}
+.steps{padding-left:20px;margin:10px 0 0;color:#d4d4d4;line-height:1.5}
 details{margin-top:14px;color:var(--mut)}
-summary{padding:8px 2px}
-.empty{color:var(--mut);padding:30px 10px;text-align:center}
+summary{padding:8px 2px;min-height:40px}
+textarea{min-height:90px;font-size:14px;margin-top:6px}
+/* vægt */
+.cards3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.cards3 .card{margin:0;padding:14px}
+.cards3 .l{color:var(--mut);font-size:13px}
+.cards3 .v{font-size:24px;font-weight:700;margin-top:4px;white-space:nowrap}
+.cards3 .v small{font-size:13px;color:var(--mut);font-weight:500}
+.chartbox{padding:12px 8px 8px}
+.chartbox .seg{margin:0 0 6px 6px}
+svg.ch{width:100%;height:auto;display:block}
+.msg{margin:12px 2px 0;color:var(--mut);font-size:14px;min-height:20px}
+.msg.ok{color:var(--dot)}.msg.err{color:var(--bad)}
+.addw{display:flex;gap:10px}
+.addw input{flex:1;background:var(--card);border:1px solid #333;border-radius:14px;color:var(--txt);font-size:18px;padding:12px;min-width:0}
+.addw .btn{width:auto;padding:12px 22px}
+.wrow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);min-height:48px}
+.wrow:first-child{border-top:0}
+.wrow .x{background:none;border:0;color:var(--mut);font-size:22px;width:44px;height:44px}
+.list{padding:4px 16px}
+/* mere */
+.menu button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:14px 0;min-height:54px;font-size:16px;text-align:left}
+.menu button:first-child{border-top:0}
+.menu .mut{font-size:14px}
+.tline{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);gap:10px;font-size:15px}
+.tline:first-of-type{border-top:0}
+.tline input{width:110px;background:var(--card2);border:0;border-radius:10px;color:var(--txt);padding:10px;text-align:right}
+.warn{color:var(--fat)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:40;background:#f2f2f2;color:#121212;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;font-size:15px;font-weight:500;max-width:528px;margin:0 auto;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#toast.on{display:flex}
+#toast.err{background:var(--bad)}
+#toast button{background:none;border:0;color:#6d28d9;font-weight:700;min-height:36px;padding:0 6px}
 </style>
 </head>
 <body>
-<h1>Vægt</h1>
+<section class="view" id="v-overblik"></section>
+<section class="view" id="v-madlog"></section>
+<section class="view" id="v-tilfoej"></section>
+<section class="view" id="v-strategi"></section>
+<section class="view" id="v-mere"></section>
+<section class="view" id="v-vaegt"></section>
+<section class="view" id="v-foods"></section>
+<section class="view" id="v-recipes"></section>
+<section class="view" id="v-recipe"></section>
+<section class="view" id="v-backup"></section>
 
-<div class="cards">
-  <div class="card"><div class="l">Trend nu</div><div class="v" id="sNow">–</div></div>
-  <div class="card"><div class="l">7 dage</div><div class="v" id="s7">–</div></div>
-  <div class="card"><div class="l">30 dage</div><div class="v" id="s30">–</div></div>
-</div>
+<nav id="nav" aria-label="Hovedmenu">
+  <button data-act="tab" data-tab="overblik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Overblik</button>
+  <button data-act="tab" data-tab="madlog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Madlog</button>
+  <button class="plus" data-act="plus" aria-label="Tilføj mad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-act="tab" data-tab="strategi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h13l-3 4 3 4H5"/></svg>Strategi</button>
+  <button data-act="tab" data-tab="mere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mere</button>
+</nav>
 
-<div class="chartbox">
-  <div class="seg" id="seg">
-    <button data-r="30" class="on">30 d</button><button data-r="90">90 d</button><button data-r="0">Alt</button>
-  </div>
-  <div id="chart"></div>
-</div>
-
-<div class="btns">
-  <button class="big" id="bHealth">1. Hent fra Health</button>
-  <button class="big pri" id="bPaste">2. Indsæt</button>
-</div>
-<div class="msg" id="msg"></div>
-
-<h2>Tilføj vægt</h2>
-<div class="add">
-  <input id="manual" type="text" inputmode="decimal" placeholder="fx 98,4">
-  <button class="big pri" id="bAdd" style="padding:12px 20px">Gem</button>
-</div>
-
-<h2>Seneste målinger</h2>
-<div class="list" id="list"></div>
-
-<details>
-  <summary>Data og backup</summary>
-  <div class="btns">
-    <button class="big" id="bExport">Eksportér CSV</button>
-    <button class="big" id="bImport">Importér CSV</button>
-  </div>
-  <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" hidden>
-  <p>Hvis "Indsæt" ikke virker, så hold fingeren i feltet og vælg Sæt ind her:</p>
-  <textarea id="ta" placeholder="2026-12-03T07:12;98,4 kg"></textarea>
-  <div class="btns"><button class="big" id="bTa">Brug teksten</button></div>
-</details>
+<div id="sheet"><div class="bgd" data-act="close"></div><div id="sheetPanel" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="fileCsv" accept=".csv,.txt,text/csv,text/plain" hidden>
 
 <script>
 "use strict";
-const KEY = "makro.v1";
-const SHORTCUT = "Send vægt";
+const KEY = "makro.v1", UIKEY = "makro.ui", SHORTCUT = "Send vægt";
+const MEALS = ["Morgenmad", "Frokost", "Aftensmad", "Snacks"];
+const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, lastBackup: null};
+const CLAUDE_PROMPT = "Vurdér kalorier og makroer for maden (billede eller beskrivelse). Svar KUN med én linje pr. ret i dette format og ingen anden tekst:\nCLAUDE|<Morgenmad/Frokost/Aftensmad/Snacks>|<navn>|<mængde, fx 350 g>|<kcal> kcal|P<protein i g>|K<kulhydrat i g>|F<fedt i g>";
 
 /* ---------- lager ---------- */
-function load(){
-  try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); return {weights: s.weights || []}; }
-  catch(e){ return {weights: []}; }
+function fresh(s){
+  const o = JSON.parse(JSON.stringify(DEF));
+  s = s && typeof s === "object" ? s : {};
+  for (const k of Object.keys(DEF)) if (s[k] !== undefined && s[k] !== null) o[k] = s[k];
+  o.targets = Object.assign({}, DEF.targets, s.targets || {});
+  if (!Array.isArray(o.weights)) o.weights = [];
+  if (!Array.isArray(o.foods)) o.foods = [];
+  if (!Array.isArray(o.recipes)) o.recipes = [];
+  if (!o.log || typeof o.log !== "object" || Array.isArray(o.log)) o.log = {};
+  o.v = 2;
+  return o;
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function load(){ try { return fresh(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return fresh({}); } }
 let state = load();
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+  catch(e){ toast("Kunne ikke gemme. Telefonens lager er fuldt.", null, true); return false; }
+}
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
 
-/* ---------- parser (Genvej/CSV) ---------- */
-function parseWeights(text){
-  const out = [];
-  for (const raw of String(text).split(/\r?\n/)){
-    const line = raw.trim();
-    if (!line) continue;
-    const m = line.match(/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
-    if (!m) continue;
-    const rest = line.replace(m[0], " ");
-    const n = rest.match(/(\d{2,3}(?:[.,]\d+)?)\s*(kg|lb|lbs|st)?/i);
-    if (!n) continue;
-    let kg = parseFloat(n[1].replace(",", "."));
-    const unit = (n[2] || "").toLowerCase();
-    if (unit === "lb" || unit === "lbs") kg *= 0.45359237;
-    if (unit === "st") kg *= 6.35029318;
-    if (!(kg >= 20 && kg <= 400)) continue;
-    const t = m[1]+"-"+m[2]+"-"+m[3]+"T"+(m[4] ? m[4]+":"+m[5] : "12:00");
-    out.push({t, kg: Math.round(kg*10)/10});
+/* ---------- hjælpere ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const dk = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const pdk = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
+const addD = (k, n) => { const d = pdk(k); d.setDate(d.getDate()+n); return dk(d); };
+const today = () => dk(new Date());
+const DAYS = ["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];
+const MONTHS = ["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"];
+const longDate = k => { const d = pdk(k); return DAYS[d.getDay()]+" "+d.getDate()+". "+MONTHS[d.getMonth()]; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dayLabel = k => k === today() ? "I dag" : k === addD(today(), -1) ? "I går" : cap(longDate(k));
+const int = x => { const r = Math.round(x || 0); return (r < 0 ? "−" : "") + String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+const f1 = x => (Math.round(x*10)/10).toFixed(1).replace(".", ",");
+const fa = a => Number.isInteger(a) ? String(a) : String(Math.round(a*100)/100).replace(".", ",");
+const r1 = x => Math.round((x || 0)*10)/10;
+const num = v => { if (v == null) return NaN; const s = String(v).trim().replace(",", "."); return s === "" ? NaN : parseFloat(s); };
+const nz = v => { const n = num(v); return isNaN(n) || n < 0 ? 0 : n; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowHM = () => { const d = new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); };
+function defMeal(){ const d = new Date(), h = d.getHours() + d.getMinutes()/60; return h < 10.5 ? 0 : h < 15 ? 1 : h < 17 ? 3 : h < 21.5 ? 2 : 3; }
+function fmtAmt(a, u){
+  if (u === "g" || u === "ml") return int(a)+" "+u;
+  if (u === "stk") return fa(a)+" stk.";
+  return fa(a)+(a === 1 ? " portion" : " portioner");
+}
+const unitWord = u => u === "g" || u === "ml" ? u : u === "stk" ? "stk." : "portioner";
+const dayItems = k => state.log[k] || [];
+function sum(items){ const t = {kcal:0,p:0,f:0,c:0}; for (const e of items){ t.kcal += e.kcal||0; t.p += e.p||0; t.f += e.f||0; t.c += e.c||0; } return t; }
+const I = {
+  search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  scan: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>',
+  clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1h-1M9 12h6M9 16h4"/></svg>',
+  plusc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9a4 4 0 0 1 6 0M12 9.5V11"/></svg>'
+};
+
+/* ---------- visnings-tilstand ---------- */
+let ui = {tab: "overblik", sub: null, day: today(), meal: defMeal(), q: "", lastToday: today()};
+try {
+  const u = JSON.parse(localStorage.getItem(UIKEY) || "{}");
+  if (["overblik","madlog","tilfoej","strategi","mere"].includes(u.tab)) ui.tab = u.tab;
+  if (["vaegt","foods","recipes","backup"].includes(u.sub)) ui.sub = u.sub;
+} catch(e){}
+function saveUi(){ try { localStorage.setItem(UIKEY, JSON.stringify({tab: ui.tab, sub: ui.sub})); } catch(e){} }
+function go(tab, sub){ if (tab) ui.tab = tab; ui.sub = sub || null; saveUi(); render(); window.scrollTo(0, 0); }
+
+const R = {};
+function render(){
+  const id = ui.sub || ui.tab;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-"+id));
+  document.querySelectorAll("#nav [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === ui.tab));
+  (R[id] || (() => {}))();
+}
+
+/* ---------- toast og ark ---------- */
+let toastT = null;
+function toast(msg, undo, err){
+  const t = $("toast");
+  t.innerHTML = "<span>"+esc(msg)+"</span>" + (undo ? '<button id="tUndo">Fortryd</button>' : "");
+  t.className = "on" + (err ? " err" : "");
+  if (undo) $("tUndo").onclick = () => { undo(); save(); t.className = ""; render(); };
+  clearTimeout(toastT); toastT = setTimeout(() => { t.className = ""; }, undo ? 5000 : 2600);
+}
+function openSheet(html){
+  $("sheetPanel").innerHTML = '<button class="sx" data-act="close" aria-label="Luk">×</button>' + html;
+  $("sheet").classList.add("on"); $("sheetPanel").scrollTop = 0;
+}
+function closeSheet(){ $("sheet").classList.remove("on"); $("sheetPanel").innerHTML = ""; }
+const mealSelect = (id, sel) => '<label class="fld"><span>Måltid</span><select id="'+id+'">'+MEALS.map((m,i) => '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+m+'</option>').join("")+'</select></label>';
+const m4 = n => '<div class="m4"><div><b>'+int(n.kcal)+'</b><span>kcal</span></div><div><b>'+int(n.p)+'</b><span>protein g</span></div><div><b>'+int(n.f)+'</b><span>fedt g</span></div><div><b>'+int(n.c)+'</b><span>kulhydr. g</span></div></div>';
+
+/* ---------- "tilføjelige" (fødevare, opskrift, tidligere post) ---------- */
+function fromFood(fd, def){
+  const base = fd.unit === "stk" ? 1 : 100;
+  return {name: fd.name, unit: fd.unit, base, kcal: fd.kcal, p: fd.p, f: fd.f, c: fd.c, def: def || fd.last || fd.portion || base, portion: fd.unit !== "stk" ? (fd.portion || null) : null, src: {k: "food", id: fd.id}, tag: ""};
+}
+function fromRecipe(r, def){
+  const s = r.servings || 1;
+  return {name: r.name, unit: "portion", base: 1, kcal: r.kcal/s, p: r.p/s, f: r.f/s, c: r.c/s, def: def || 1, src: {k: "recipe", id: r.id}, tag: "Opskrift"};
+}
+function fromEntry(e){
+  const b = e.amount || 1;
+  return {name: e.name, unit: e.unit || "portion", base: b, kcal: e.kcal, p: e.p, f: e.f, c: e.c, def: b, src: e.src || {k: "quick"}, tag: ""};
+}
+function scale(a, amt){ const r = amt / (a.base || 1); return {kcal: r1(a.kcal*r), p: r1(a.p*r), f: r1(a.f*r), c: r1(a.c*r)}; }
+function live(e){
+  const s = e.src || {};
+  if (s.k === "food"){ const fd = state.foods.find(x => x.id === s.id); if (fd) return fromFood(fd, e.amount); }
+  if (s.k === "recipe"){ const r = state.recipes.find(x => x.id === s.id); if (r) return fromRecipe(r, e.amount); }
+  return fromEntry(e);
+}
+const srcKey = (s, name) => s && s.id ? s.k+":"+s.id : "n:"+String(name).toLowerCase();
+function recent(limit){
+  const out = [], seen = new Set();
+  for (const k of Object.keys(state.log).sort().reverse()){
+    const arr = state.log[k] || [];
+    for (let i = arr.length-1; i >= 0; i--){
+      const e = arr[i], key = srcKey(e.src, e.name);
+      if (seen.has(key)) continue;
+      seen.add(key); out.push(live(e));
+      if (out.length >= limit) return out;
+    }
   }
   return out;
 }
-function mergeWeights(arr){
-  const have = new Set(state.weights.map(w => w.t));
-  let added = 0;
-  for (const w of arr){ if (!have.has(w.t)){ state.weights.push(w); have.add(w.t); added++; } }
-  state.weights.sort((a,b) => a.t < b.t ? -1 : 1);
+function addEntry(a, amount, meal, day){
+  const n = scale(a, amount);
+  const e = {id: uid(), meal, name: a.name, amount, unit: a.unit, kcal: n.kcal, p: n.p, f: n.f, c: n.c, src: a.src || {k: "quick"}, at: nowHM()};
+  (state.log[day] = state.log[day] || []).push(e);
+  if (a.src && a.src.k === "food"){ const fd = state.foods.find(x => x.id === a.src.id); if (fd) fd.last = amount; }
   save();
-  return added;
+  return e;
+}
+function removeEntry(day, id){
+  const arr = state.log[day] || [], i = arr.findIndex(x => x.id === id);
+  if (i < 0) return null;
+  const [e] = arr.splice(i, 1);
+  if (!arr.length) delete state.log[day];
+  return {e, i};
+}
+function undoAdd(day, id){ return () => { removeEntry(day, id); }; }
+
+/* ---------- mængde-ark ---------- */
+function amountSheet(a, opt){
+  const amount = opt.amount != null ? opt.amount : a.def;
+  const per = a.unit === "stk" ? "1 stk." : a.unit === "portion" ? (a.base === 1 ? "1 portion" : fmtAmt(a.base, a.unit)) : fmtAmt(a.base, a.unit);
+  let chips = [];
+  if (a.portion) chips.push(["1 portion ("+int(a.portion)+" "+a.unit+")", a.portion]);
+  if (a.unit === "g" || a.unit === "ml") chips.push(["100 "+a.unit, 100]);
+  if (a.unit === "stk" || a.unit === "portion") chips.push(["½", 0.5], ["1", 1], ["2", 2]);
+  if (!chips.some(c => c[1] === a.def)) chips.unshift(["Sidst: "+fmtAmt(a.def, a.unit), a.def]);
+  openSheet('<h2 style="padding-right:40px">'+esc(a.name)+'</h2><div class="mut small" style="margin-top:4px">'+int(a.kcal)+' kcal pr. '+esc(per)+'</div>'
+    + '<div class="amt"><input id="amt" inputmode="decimal" aria-label="Mængde" value="'+fa(amount)+'"><span>'+unitWord(a.unit)+'</span></div>'
+    + '<div class="chips">'+chips.map(c => '<button data-v="'+c[1]+'">'+esc(c[0])+'</button>').join("")+'</div>'
+    + '<div id="amtPrev"></div>'
+    + (opt.showMeal ? mealSelect("amtMeal", opt.meal) : "")
+    + '<div style="margin-top:16px"><button class="btn pri" id="amtOk">'+esc(opt.ok || "Tilføj")+'</button></div>'
+    + (opt.onDelete ? '<button class="btn danger" id="amtDel">'+esc(opt.delLabel || "Slet")+'</button>' : ""));
+  const inp = $("amt");
+  const upd = () => { const v = num(inp.value); $("amtPrev").innerHTML = m4(scale(a, isNaN(v) ? 0 : v)); };
+  inp.addEventListener("input", upd); upd();
+  $("sheetPanel").querySelectorAll(".chips button").forEach(b => b.onclick = () => { inp.value = fa(+b.dataset.v); upd(); });
+  const ok = () => {
+    const v = num(inp.value);
+    if (!(v > 0)){ toast("Skriv en mængde over 0.", null, true); return; }
+    const meal = opt.showMeal ? +$("amtMeal").value : null;
+    closeSheet(); opt.onSubmit(v, meal);
+  };
+  $("amtOk").onclick = ok;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); });
+  if (opt.onDelete) $("amtDel").onclick = () => { closeSheet(); opt.onDelete(); };
+  try { inp.focus(); inp.select(); } catch(e){}
+}
+function logSheet(a){
+  amountSheet(a, {showMeal: true, meal: ui.meal, ok: "Tilføj", onSubmit: (v, m) => {
+    ui.meal = m; const e = addEntry(a, v, m, ui.day);
+    toast("Tilføjet til "+MEALS[m]+" · "+int(e.kcal)+" kcal", undoAdd(ui.day, e.id)); render();
+  }});
+}
+function editEntrySheet(day, e){
+  const a = fromEntry(e);
+  amountSheet(a, {amount: e.amount, showMeal: true, meal: e.meal, ok: "Gem", onSubmit: (v, m) => {
+    Object.assign(e, scale(a, v), {amount: v, meal: m}); save(); render();
+  }, onDelete: () => {
+    const r = removeEntry(day, e.id); save(); render();
+    if (r) toast("Slettet "+e.name, () => { (state.log[day] = state.log[day] || []).splice(r.i, 0, r.e); });
+  }});
 }
 
-/* ---------- trend ---------- */
+/* ---------- hurtig tilføj ---------- */
+function quickSheet(opt){
+  opt = opt || {};
+  openSheet('<h2>'+esc(opt.title || "Hurtig tilføj")+'</h2>'
+    + '<label class="fld"><span>Navn (valgfrit)</span><input id="qaN" placeholder="fx Kantinefrokost" autocomplete="off"></label>'
+    + '<div class="grid2"><label class="fld"><span>Kalorier (kcal)</span><input id="qaK" inputmode="decimal"></label><label class="fld"><span>Protein (g)</span><input id="qaP" inputmode="decimal"></label>'
+    + '<label class="fld"><span>Fedt (g)</span><input id="qaF" inputmode="decimal"></label><label class="fld"><span>Kulhydrat (g)</span><input id="qaC" inputmode="decimal"></label></div>'
+    + '<div class="mut small" style="margin-top:8px">Lader du kalorier stå tom, regnes de ud fra makroerne.</div>'
+    + (opt.ingredient ? "" : mealSelect("qaM", ui.meal))
+    + '<div style="margin-top:16px"><button class="btn pri" id="qaOk">'+(opt.ingredient ? "Tilføj ingrediens" : "Tilføj")+'</button></div>');
+  $("qaK").focus();
+  $("qaOk").onclick = () => {
+    const p = nz($("qaP").value), f = nz($("qaF").value), c = nz($("qaC").value);
+    let k = num($("qaK").value); if (isNaN(k)) k = 4*p + 4*c + 9*f;
+    if (!(k > 0)){ toast("Skriv kalorier eller makroer.", null, true); return; }
+    const a = {name: $("qaN").value.trim() || "Hurtig tilføj", unit: "portion", base: 1, kcal: r1(k), p: r1(p), f: r1(f), c: r1(c), src: {k: "quick"}};
+    if (opt.ingredient){ closeSheet(); opt.onDone(a); return; }
+    const m = +$("qaM").value; ui.meal = m; closeSheet();
+    const e = addEntry(a, 1, m, ui.day);
+    toast("Tilføjet til "+MEALS[m]+" · "+int(e.kcal)+" kcal", undoAdd(ui.day, e.id)); render();
+  };
+}
+
+/* ---------- indsæt fra Claude ---------- */
+function mealIdx(s){ const l = s.toLowerCase(); return l.startsWith("morgen") ? 0 : l.startsWith("frokost") ? 1 : l.startsWith("aften") ? 2 : l.startsWith("snack") || l.startsWith("mellem") ? 3 : -1; }
+function parseClaude(text){
+  const out = [];
+  for (const raw of String(text).split(/\r?\n/)){
+    const line = raw.trim().replace(/^[`*•\-\s]+|[`*\s]+$/g, "");
+    if (line.indexOf("|") < 0) continue;
+    const parts = line.split("|").map(s => s.trim()).filter(Boolean);
+    let meal = -1, name = null, amount = 1, unit = "portion", kcal = NaN, p = 0, f = 0, c = 0, m;
+    for (const x of parts){
+      const lx = x.toLowerCase();
+      if (lx === "claude") continue;
+      if (meal < 0 && mealIdx(x) >= 0 && x.length <= 12){ meal = mealIdx(x); continue; }
+      if ((m = lx.match(/^(\d+(?:[.,]\d+)?)\s*kcal$/))){ kcal = num(m[1]); continue; }
+      if ((m = x.match(/^([PKFC])\s*:?\s*(\d+(?:[.,]\d+)?)\s*g?$/i))){ const v = num(m[2]), L = m[1].toUpperCase(); if (L === "P") p = v; else if (L === "F") f = v; else c = v; continue; }
+      if ((m = lx.match(/^(?:ca\.?\s*)?(\d+(?:[.,]\d+)?)\s*(g|ml|stk\.?|portion(?:er)?)$/))){ amount = num(m[1]); unit = m[2].startsWith("stk") ? "stk" : m[2].startsWith("portion") ? "portion" : m[2]; continue; }
+      if (name === null) name = x;
+    }
+    if (isNaN(kcal)) kcal = 4*p + 4*c + 9*f;
+    if (!(kcal > 0) || !(amount > 0)) continue;
+    out.push({meal, name: name || "Fra Claude", amount, unit, kcal: r1(kcal), p: r1(p), f: r1(f), c: r1(c)});
+  }
+  return out;
+}
+function claudeSheet(){
+  openSheet('<h2>Indsæt fra Claude</h2>'
+    + '<ol class="steps small"><li>Tryk <b>Kopiér besked</b>, åbn Claude, og sæt beskeden ind sammen med et billede eller en beskrivelse af maden.</li><li>Kopiér Claudes svar (linjen der starter med CLAUDE).</li><li>Kom tilbage og tryk <b>Indsæt svar</b>.</li></ol>'
+    + '<div class="row2"><button class="btn" id="clCopy">Kopiér besked</button><button class="btn pri" id="clPaste">Indsæt svar</button></div>'
+    + '<div id="clPrev"></div>'
+    + '<details id="clDet"><summary>Indsæt virker ikke?</summary><div class="small">Hold fingeren i feltet og vælg Paste:</div><textarea id="clTa" placeholder="CLAUDE|Frokost|Pasta bolognese|350 g|650 kcal|P38|K72|F22"></textarea><button class="btn" id="clUse" style="margin-top:8px">Brug teksten</button></details>');
+  $("clCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(CLAUDE_PROMPT); toast("Besked kopieret. Sæt den ind i Claude."); }
+    catch(e){ $("clDet").open = true; $("clTa").value = CLAUDE_PROMPT; toast("Kunne ikke kopiere. Kopiér teksten i feltet.", null, true); }
+  };
+  const use = text => {
+    const items = parseClaude(text);
+    if (!items.length){ $("clPrev").innerHTML = '<div class="msg err">Jeg fandt ingen linjer med kalorier. Kopierede du Claudes svar?</div>'; return; }
+    const tot = sum(items);
+    $("clPrev").innerHTML = '<div class="card" style="padding:6px 16px">' + items.map(x => '<div class="item" style="cursor:default"><div><div class="nm">'+esc(x.name)+'</div><div class="sb">'+(x.meal >= 0 ? MEALS[x.meal] : MEALS[ui.meal])+' · '+fmtAmt(x.amount, x.unit)+' · P '+int(x.p)+' · F '+int(x.f)+' · K '+int(x.c)+'</div></div><div class="kc">'+int(x.kcal)+' kcal</div></div>').join("") + '</div>'
+      + '<div style="margin-top:12px"><button class="btn pri" id="clAdd">Tilføj '+(items.length > 1 ? "alle "+items.length+" · " : "")+int(tot.kcal)+' kcal</button></div>';
+    $("clAdd").onclick = () => {
+      const day = ui.day, ids = [];
+      for (const x of items){
+        const a = {name: x.name, unit: x.unit, base: x.amount, kcal: x.kcal, p: x.p, f: x.f, c: x.c, src: {k: "claude"}};
+        ids.push(addEntry(a, x.amount, x.meal >= 0 ? x.meal : ui.meal, day).id);
+      }
+      closeSheet(); render();
+      toast("Tilføjet fra Claude · "+int(tot.kcal)+" kcal", () => ids.forEach(id => removeEntry(day, id)));
+    };
+  };
+  $("clPaste").onclick = async () => {
+    try { use(await navigator.clipboard.readText()); }
+    catch(e){ $("clDet").open = true; toast("Telefonen afviste indsæt. Brug feltet nederst.", null, true); }
+  };
+  $("clUse").onclick = () => use($("clTa").value);
+}
+
+/* ---------- fødevare-ark ---------- */
+function foodSheet(fd, prefill, after){
+  const f0 = fd || {name: prefill || "", unit: "g", kcal: "", p: "", f: "", c: "", portion: ""};
+  let unit = f0.unit;
+  const v = x => x === "" || x == null ? "" : fa(x);
+  openSheet('<h2>'+(fd ? "Ret fødevare" : "Ny fødevare")+'</h2>'
+    + '<label class="fld"><span>Navn</span><input id="fdN" value="'+esc(f0.name)+'" autocomplete="off" placeholder="fx Skyr naturel"></label>'
+    + '<div class="seg" id="fdU"><button data-u="g">Gram</button><button data-u="ml">Milliliter</button><button data-u="stk">Stk.</button></div>'
+    + '<div class="mut small" id="fdPer" style="margin-top:12px"></div>'
+    + '<div class="grid2"><label class="fld"><span>Kalorier (kcal)</span><input id="fdK" inputmode="decimal" value="'+v(f0.kcal)+'"></label><label class="fld"><span>Protein (g)</span><input id="fdP" inputmode="decimal" value="'+v(f0.p)+'"></label>'
+    + '<label class="fld"><span>Fedt (g)</span><input id="fdF" inputmode="decimal" value="'+v(f0.f)+'"></label><label class="fld"><span>Kulhydrat (g)</span><input id="fdC" inputmode="decimal" value="'+v(f0.c)+'"></label></div>'
+    + '<label class="fld" id="fdPW"><span id="fdPL"></span><input id="fdPort" inputmode="decimal" value="'+v(f0.portion)+'"></label>'
+    + '<div style="margin-top:16px"><button class="btn pri" id="fdOk">Gem</button></div>'
+    + (fd ? '<button class="btn danger" id="fdDel">Slet fødevare</button>' : ""));
+  const setU = u => {
+    unit = u;
+    $("fdU").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.u === u));
+    $("fdPer").textContent = "Næring pr. " + (u === "stk" ? "1 stk." : "100 "+u) + " (står på pakken)";
+    $("fdPW").style.display = u === "stk" ? "none" : "";
+    $("fdPL").textContent = "Portion i "+u+" (valgfrit, fx 1 bæger)";
+  };
+  $("fdU").querySelectorAll("button").forEach(b => b.onclick = () => setU(b.dataset.u));
+  setU(unit);
+  if (!fd) $("fdN").focus();
+  $("fdOk").onclick = () => {
+    const name = $("fdN").value.trim();
+    if (!name){ toast("Giv fødevaren et navn.", null, true); return; }
+    const p = nz($("fdP").value), f = nz($("fdF").value), c = nz($("fdC").value);
+    let k = num($("fdK").value); if (isNaN(k)) k = 4*p + 4*c + 9*f;
+    if (!(k >= 0)) k = 0;
+    const port = num($("fdPort").value);
+    const obj = Object.assign(fd || {id: uid()}, {name, unit, kcal: r1(k), p: r1(p), f: r1(f), c: r1(c), portion: unit !== "stk" && port > 0 ? port : null});
+    if (!fd) state.foods.push(obj);
+    state.foods.sort((a, b) => a.name.localeCompare(b.name, "da"));
+    save(); closeSheet(); render();
+    toast(fd ? "Fødevare gemt." : "Fødevare oprettet.");
+    if (after) after(obj);
+  };
+  if (fd) $("fdDel").onclick = () => {
+    if (!confirm("Slet "+fd.name+"? Mad du allerede har logget bliver liggende.")) return;
+    state.foods = state.foods.filter(x => x.id !== fd.id); save(); closeSheet(); render(); toast("Fødevare slettet.");
+  };
+}
+
+/* ---------- vælg ingrediens ---------- */
+function pickSheet(onPick){
+  openSheet('<h2>Vælg ingrediens</h2><div class="searchrow"><label class="search">'+I.search+'<input id="pkQ" type="search" placeholder="Søg i dine fødevarer" autocomplete="off"></label></div><div id="pkL" class="card" style="padding:4px 16px"></div>'
+    + '<div class="row2"><button class="btn" id="pkNew">Ny fødevare</button><button class="btn" id="pkQuick">Hurtig ingrediens</button></div>');
+  let list = [];
+  const draw = () => {
+    const q = $("pkQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const all = state.foods.map(fd => fromFood(fd));
+    const seen = new Set(all.map(a => srcKey(a.src, a.name)));
+    for (const a of recent(200)) if (a.src.k !== "recipe" && !seen.has(srcKey(a.src, a.name))){ seen.add(srcKey(a.src, a.name)); all.push(a); }
+    list = all.filter(a => q.every(t => a.name.toLowerCase().includes(t))).slice(0, 60);
+    $("pkL").innerHTML = list.length ? list.map((a, i) => '<div class="res"><button class="rm" data-i="'+i+'"><div class="nm">'+esc(a.name)+'</div><div class="sb">'+int(a.kcal)+' kcal pr. '+fmtAmt(a.base, a.unit)+'</div></button></div>').join("")
+      : '<div class="empty">Ingen fødevarer fundet. Opret en ny eller brug Hurtig ingrediens.</div>';
+    $("pkL").querySelectorAll(".rm").forEach(b => b.onclick = () => {
+      const a = list[+b.dataset.i];
+      amountSheet(a, {ok: "Tilføj ingrediens", onSubmit: v => onPick(Object.assign({name: a.name, amount: v, unit: a.unit, src: a.src}, scale(a, v)))});
+    });
+  };
+  $("pkQ").addEventListener("input", draw); draw();
+  $("pkNew").onclick = () => foodSheet(null, $("pkQ").value.trim(), fd => {
+    const a = fromFood(fd);
+    amountSheet(a, {ok: "Tilføj ingrediens", onSubmit: v => onPick(Object.assign({name: a.name, amount: v, unit: a.unit, src: a.src}, scale(a, v)))});
+  });
+  $("pkQuick").onclick = () => quickSheet({title: "Hurtig ingrediens", ingredient: true, onDone: a => onPick({name: a.name, amount: 1, unit: "portion", src: {k: "quick"}, kcal: a.kcal, p: a.p, f: a.f, c: a.c})});
+}
+
+/* ---------- vægt-trend ---------- */
+const TREND_BASE = 0.75; // tilpasset til MacroFactors trend (afvigelse ca. 0,3 kg på dine data)
 const dayNum = s => { const [y,m,d] = s.slice(0,10).split("-").map(Number); return Math.floor(Date.UTC(y,m-1,d)/86400000); };
 function dailySeries(){
   const by = new Map();
-  for (const w of state.weights){ const k = w.t.slice(0,10); (by.get(k) || by.set(k, []).get(k)).push(w.kg); }
-  const days = [...by.keys()].sort().map(k => ({d:k, day:dayNum(k), w: by.get(k).reduce((a,b)=>a+b,0)/by.get(k).length}));
+  for (const w of state.weights){ const k = w.t.slice(0,10); if (!by.has(k)) by.set(k, []); by.get(k).push(w.kg); }
+  const days = [...by.keys()].sort().map(k => ({d: k, day: dayNum(k), w: by.get(k).reduce((a,b) => a+b, 0)/by.get(k).length}));
   let tr = null, prev = null;
   for (const p of days){
-    if (tr === null) tr = p.w;
-    else { const a = 1 - Math.pow(0.9, p.day - prev); tr = tr + a*(p.w - tr); }
+    tr = tr === null ? p.w : tr + (1 - Math.pow(TREND_BASE, p.day - prev))*(p.w - tr);
     p.tr = tr; prev = p.day;
   }
   return days;
 }
-function trendAt(series, day){
-  let r = null;
-  for (const p of series){ if (p.day <= day) r = p; else break; }
-  return r ? r.tr : null;
+function trendAt(s, day){ let r = null; for (const p of s){ if (p.day <= day) r = p; else break; } return r ? r.tr : null; }
+function trendChange(s, n){
+  const last = s[s.length-1]; if (!last || s[0].day > last.day - n) return null;
+  const b = trendAt(s, last.day - n); return b === null ? null : last.tr - b;
 }
-
-/* ---------- visning ---------- */
-const $ = id => document.getElementById(id);
-const f1 = x => (Math.round(x*10)/10).toFixed(1).replace(".", ",");
-const fd = k => { const [y,m,d] = k.slice(0,10).split("-"); return d+"."+m+"."+y; };
-let range = 30;
-
-function render(){
-  const s = dailySeries();
-  if (!s.length){
-    $("sNow").innerHTML = "–"; $("s7").innerHTML = "–"; $("s30").innerHTML = "–";
-    $("chart").innerHTML = '<div class="empty">Ingen vægte endnu.<br>Tryk "1. Hent fra Health" og derefter "2. Indsæt".</div>';
-    $("list").innerHTML = '<div class="empty">Ingen målinger</div>';
-    return;
+const signed = d => (d > 0 ? "+" : d < 0 ? "−" : "") + f1(Math.abs(d));
+function parseWeights(text){
+  const out = [];
+  for (const raw of String(text).split(/\r?\n/)){
+    const line = raw.trim(); if (!line) continue;
+    const m = line.match(/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (!m) continue;
+    const n = line.replace(m[0], " ").match(/(\d{2,3}(?:[.,]\d+)?)\s*(kg|lb|lbs|st)?/i); if (!n) continue;
+    let kg = parseFloat(n[1].replace(",", "."));
+    const u = (n[2] || "").toLowerCase();
+    if (u === "lb" || u === "lbs") kg *= 0.45359237;
+    if (u === "st") kg *= 6.35029318;
+    if (!(kg >= 20 && kg <= 400)) continue;
+    out.push({t: m[1]+"-"+m[2]+"-"+m[3]+"T"+(m[4] ? m[4]+":"+m[5] : "12:00"), kg: Math.round(kg*10)/10});
   }
-  const last = s[s.length-1];
-  $("sNow").innerHTML = f1(last.tr) + " <small>kg</small>";
-  for (const [id, n] of [["s7",7],["s30",30]]){
-    const base = trendAt(s, last.day - n);
-    const first = s[0].day <= last.day - n;
-    if (base === null || !first){ $(id).innerHTML = "–"; continue; }
-    const diff = last.tr - base;
-    $(id).innerHTML = (diff > 0 ? "+" : diff < 0 ? "−" : "") + f1(Math.abs(diff)) + " <small>kg</small>";
-  }
-  drawChart(s, last);
-  const rows = state.weights.slice(-30).reverse().map((w,i) => {
-    const t = w.t;
-    return '<div class="row"><div><b>'+f1(w.kg)+' kg</b></div><div class="d">'+fd(t)+' '+t.slice(11)+'</div><button class="x" data-t="'+t+'" aria-label="Slet">×</button></div>';
-  });
-  $("list").innerHTML = rows.join("");
+  return out;
 }
-
-function drawChart(s, last){
-  const from = range ? last.day - range : s[0].day;
+function mergeWeights(arr){
+  const have = new Set(state.weights.map(w => w.t)); let added = 0;
+  for (const w of arr) if (!have.has(w.t)){ state.weights.push(w); have.add(w.t); added++; }
+  state.weights.sort((a, b) => a.t < b.t ? -1 : 1); save(); return added;
+}
+const fd5 = k => { const [y,m,d] = k.slice(0,10).split("-"); return d+"."+m; };
+function chartSvg(s, range){
+  const last = s[s.length-1], from = range ? last.day - range : s[0].day;
   const pts = s.filter(p => p.day >= from);
-  const W = 360, H = 210, L = 38, R = 10, T = 12, B = 26;
-  if (!pts.length){ $("chart").innerHTML = '<div class="empty">Ingen data i perioden</div>'; return; }
+  if (!pts.length) return '<div class="empty">Ingen data i perioden</div>';
+  const W = 360, H = 210, L = 38, Rr = 10, T = 12, B = 26;
   let lo = Math.min(...pts.map(p => Math.min(p.w, p.tr))), hi = Math.max(...pts.map(p => Math.max(p.w, p.tr)));
   if (hi - lo < 1){ lo -= .5; hi += .5; }
-  const pad = (hi - lo) * .12; lo -= pad; hi += pad;
-  const x0 = pts[0].day, x1 = Math.max(pts[pts.length-1].day, x0 + 1);
-  const X = d => L + (d - x0) / (x1 - x0) * (W - L - R);
-  const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const padv = (hi - lo)*.12; lo -= padv; hi += padv;
+  const x0 = pts[0].day, x1 = Math.max(pts[pts.length-1].day, x0+1);
+  const X = d => L + (d - x0)/(x1 - x0)*(W - L - Rr), Y = v => T + (1 - (v - lo)/(hi - lo))*(H - T - B);
   let g = "";
-  for (let i = 0; i < 4; i++){
-    const v = lo + (hi - lo) * i / 3, y = Y(v);
-    g += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2c2c2c"/><text x="'+(L-6)+'" y="'+(y+4)+'" fill="#9a9a9a" font-size="11" text-anchor="end">'+f1(v)+'</text>';
-  }
-  const line = pts.map((p,i) => (i ? "L" : "M") + X(p.day).toFixed(1) + " " + Y(p.tr).toFixed(1)).join(" ");
+  for (let i = 0; i < 4; i++){ const v = lo + (hi - lo)*i/3, y = Y(v); g += '<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y+'" y2="'+y+'" stroke="#2c2c2c"/><text x="'+(L-6)+'" y="'+(y+4)+'" fill="#a3a3a3" font-size="11" text-anchor="end">'+f1(v)+'</text>'; }
+  const line = pts.map((p, i) => (i ? "L" : "M") + X(p.day).toFixed(1) + " " + Y(p.tr).toFixed(1)).join(" ");
   const dots = pts.map(p => '<circle cx="'+X(p.day).toFixed(1)+'" cy="'+Y(p.w).toFixed(1)+'" r="3" fill="none" stroke="#6fbf8e" stroke-width="1.6"/>').join("");
-  const lab = '<text x="'+L+'" y="'+(H-6)+'" fill="#9a9a9a" font-size="11">'+fd(pts[0].d).slice(0,5)+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" fill="#9a9a9a" font-size="11" text-anchor="end">'+fd(pts[pts.length-1].d).slice(0,5)+'</text>';
-  $("chart").innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vægttrend">'+g+dots+'<path d="'+line+'" fill="none" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+lab+'</svg>';
+  const lab = '<text x="'+L+'" y="'+(H-6)+'" fill="#a3a3a3" font-size="11">'+fd5(pts[0].d)+'</text><text x="'+(W-Rr)+'" y="'+(H-6)+'" fill="#a3a3a3" font-size="11" text-anchor="end">'+fd5(pts[pts.length-1].d)+'</text>';
+  return '<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vægt og trend">'+g+dots+'<path d="'+line+'" fill="none" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+lab+'</svg>';
+}
+function sparkSvg(s){
+  const last = s[s.length-1]; const pts = s.filter(p => p.day >= last.day - 30);
+  if (pts.length < 2) return "";
+  const lo = Math.min(...pts.map(p => p.tr)), hi = Math.max(...pts.map(p => p.tr)), span = Math.max(hi - lo, .4);
+  const x0 = pts[0].day, x1 = Math.max(last.day, x0+1);
+  const d = pts.map((p, i) => (i ? "L" : "M") + ((p.day - x0)/(x1 - x0)*146 + 2).toFixed(1) + " " + (4 + (1 - (p.tr - lo)/span)*36).toFixed(1)).join(" ");
+  return '<svg width="100%" height="44" viewBox="0 0 150 44" preserveAspectRatio="none" aria-hidden="true" style="margin-top:6px;display:block"><path d="'+d+'" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 }
 
-function say(t, cls){ const m = $("msg"); m.textContent = t; m.className = "msg " + (cls || ""); }
+/* ---------- OVERBLIK ---------- */
+function bar(lab, v, T, col){
+  const pct = Math.min(100, T ? v/T*100 : 0);
+  return '<div class="bar"><div class="bl"><span>'+lab+'</span><span class="mut">'+int(v)+' / '+int(T)+' g</span></div><div class="bt"><div style="width:'+pct+'%;background:'+col+'"></div></div></div>';
+}
+R.overblik = () => {
+  const k = today(), t = sum(dayItems(k)), T = state.targets;
+  const left = T.kcal - t.kcal, over = left < 0, frac = Math.max(0, Math.min(1, t.kcal/(T.kcal || 1))), C = 2*Math.PI*60;
+  const s = dailySeries(), last = s[s.length-1], ch = s.length ? trendChange(s, 30) : null;
+  const hasData = Object.keys(state.log).length || state.foods.length || state.recipes.length;
+  const needBackup = hasData && (!state.lastBackup || (pdk(today()) - pdk(state.lastBackup))/864e5 > 7);
+  $("v-overblik").innerHTML =
+    '<div class="mut small" style="margin-top:6px">'+cap(longDate(k))+'</div><h1>I dag</h1>'
+  + '<button class="card ringcard" data-act="tab" data-tab="madlog" style="width:100%;border:0;text-align:left"><div class="ring"><svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="60" fill="none" stroke="#2a2a2a" stroke-width="13"/><circle cx="70" cy="70" r="60" fill="none" stroke="'+(over ? "var(--bad)" : "var(--acc)")+'" stroke-width="13" stroke-linecap="round" stroke-dasharray="'+(frac*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 70 70)"/></svg>'
+  + '<div class="in"><div class="big">'+int(Math.abs(left))+'</div><div class="mut small" style="margin-top:4px">kcal '+(over ? "over" : "tilbage")+'</div></div></div>'
+  + '<div class="kv"><div><div class="l">Indtaget</div><div class="v">'+int(t.kcal)+' kcal</div></div><div><div class="l">Mål</div><div class="v">'+int(T.kcal)+' kcal</div></div><div><div class="l">Forbrug</div><div class="v">'+int(state.expenditure)+' kcal</div></div></div></button>'
+  + '<div class="card">'+bar("Protein", t.p, T.p, "var(--acc)")+bar("Fedt", t.f, T.f, "var(--fat)")+bar("Kulhydrat", t.c, T.c, "var(--carb)")+'</div>'
+  + '<div class="duo"><button class="card" data-act="sub" data-sub="vaegt"><div class="mut small">Vægttrend</div><div class="stat">'+(last ? f1(last.tr) : "–")+' <small>kg</small></div>'+(last ? sparkSvg(s) : "")
+  + '<div class="small" style="margin-top:4px;color:'+(ch !== null && ch < 0 ? "var(--good)" : "var(--mut)")+'">'+(ch !== null ? signed(ch)+" kg på 30 dage" : last ? "Mindre end 30 dages data" : "Tryk for at hente vægt")+'</div></button>'
+  + '<button class="card" data-act="tab" data-tab="strategi"><div class="mut small">Forbrug</div><div class="stat">'+int(state.expenditure)+' <small>kcal</small></div><div class="mut small" style="margin-top:14px;line-height:1.4">Sat under Strategi. Automatisk beregning kommer i et senere trin.</div></button></div>'
+  + (needBackup ? '<button class="card" data-act="sub" data-sub="backup" style="width:100%;border:0;text-align:left"><div style="font-weight:600">Husk at tage en backup</div><div class="mut small" style="margin-top:4px">Dine data ligger kun på telefonen. '+(state.lastBackup ? "Sidste backup: "+longDate(state.lastBackup)+"." : "Du har ikke taget en endnu.")+'</div></button>' : "");
+};
+
+/* ---------- MADLOG ---------- */
+R.madlog = () => {
+  const k = ui.day, items = dayItems(k), t = sum(items), T = state.targets, td = today();
+  const d = pdk(k), mon = addD(k, -((d.getDay()+6)%7));
+  let strip = "";
+  for (let i = 0; i < 7; i++){
+    const dd = addD(mon, i), dt = pdk(dd);
+    strip += '<button class="d'+(dd === k ? " sel" : "")+(dd === td ? " today" : "")+((state.log[dd] || []).length ? " has" : "")+'" data-act="day" data-k="'+dd+'" aria-label="'+longDate(dd)+'"><span class="w">'+["Man","Tir","Ons","Tor","Fre","Lør","Søn"][i]+'</span><span class="n">'+dt.getDate()+'</span><span class="dt"></span></button>';
+  }
+  const yest = dayItems(addD(k, -1));
+  let meals = "";
+  MEALS.forEach((name, m) => {
+    const es = items.filter(e => e.meal === m);
+    const mt = sum(es);
+    meals += '<div class="card meal"><div class="mh"><h2>'+name+'</h2><span class="mut small">'+int(mt.kcal)+' kcal</span></div>'
+      + es.map(e => '<button class="item" data-act="edit" data-id="'+e.id+'"><div style="min-width:0"><div class="nm">'+esc(e.name)+'</div><div class="sb">'+fmtAmt(e.amount, e.unit)+' · P '+int(e.p)+' · F '+int(e.f)+' · K '+int(e.c)+'</div></div><div class="kc">'+int(e.kcal)+' kcal</div></button>').join("")
+      + '<div class="mf"><button class="lnk" data-act="addto" data-meal="'+m+'">+ Tilføj mad</button>'
+      + (es.length ? '<button class="lnk m" data-act="saverec" data-meal="'+m+'">Gem som opskrift</button>'
+        : yest.some(e => e.meal === m) ? '<button class="lnk m" data-act="copyy" data-meal="'+m+'">Kopiér fra dagen før</button>' : "")
+      + '</div></div>';
+  });
+  $("v-madlog").innerHTML =
+    '<div class="top"><h1>Madlog</h1><span class="mut small">'+int(t.kcal)+' / '+int(T.kcal)+' kcal</span></div>'
+  + '<div class="week"><button class="arr" data-act="week" data-n="-7" aria-label="Forrige uge">‹</button>'+strip+'<button class="arr" data-act="week" data-n="7" aria-label="Næste uge">›</button></div>'
+  + '<div class="daysum"><span><b>'+dayLabel(k)+'</b></span><span>Protein <b>'+int(t.p)+'</b>/'+int(T.p)+' g</span><span>Fedt <b>'+int(t.f)+'</b>/'+int(T.f)+' g</span><span>Kulh. <b>'+int(t.c)+'</b>/'+int(T.c)+' g</span></div>'
+  + meals
+  + (k !== td ? '<div style="margin-top:14px"><button class="btn" data-act="day" data-k="'+td+'">Gå til i dag</button></div>' : "");
+};
+
+/* ---------- TILFØJ ---------- */
+let resList = [];
+R.tilfoej = () => {
+  const k = ui.day;
+  $("v-tilfoej").innerHTML =
+    '<div class="top"><h1>Tilføj mad</h1><button class="lnk" data-act="done" style="font-weight:600">Færdig</button></div>'
+  + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><select id="mealSel" class="chip" aria-label="Måltid">'+MEALS.map((m, i) => '<option value="'+i+'"'+(i === ui.meal ? " selected" : "")+'>'+m+' ▾</option>').join("")+'</select>'
+  + '<span class="small '+(k !== today() ? "warn" : "mut")+'">'+dayLabel(k)+'</span></div>'
+  + '<div class="searchrow"><label class="search">'+I.search+'<input id="q" type="search" placeholder="Søg i dine fødevarer" autocomplete="off" value="'+esc(ui.q)+'"></label><button class="scan" data-act="scan" aria-label="Scan stregkode">'+I.scan+'</button></div>'
+  + '<div class="grid3"><button class="q" data-act="quick">'+I.bolt+'Hurtig tilføj</button><button class="q" data-act="claude">'+I.clip+'Indsæt fra Claude</button><button class="q" data-act="newfood">'+I.plusc+'Ny fødevare</button>'
+  + '<button class="q" data-act="sub" data-sub="recipes">'+I.book+'Opskrifter</button><button class="q" data-act="sub" data-sub="foods">'+I.heart+'Egne fødevarer</button><button class="q" data-act="sub" data-sub="vaegt">'+I.scale+'Vægt</button></div>'
+  + '<div id="results"></div>';
+  $("mealSel").addEventListener("change", e => { ui.meal = +e.target.value; });
+  $("q").addEventListener("input", e => { ui.q = e.target.value; rResults(); });
+  rResults();
+};
+function rResults(){
+  const q = ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let title;
+  if (!q.length){ resList = recent(30); title = "Senest brugt"; }
+  else {
+    const all = [], seen = new Set();
+    const push = a => { const key = srcKey(a.src, a.name); if (!seen.has(key)){ seen.add(key); all.push(a); } };
+    recent(400).forEach(push); state.foods.forEach(fd => push(fromFood(fd))); state.recipes.forEach(r => push(fromRecipe(r)));
+    resList = all.filter(a => q.every(t => a.name.toLowerCase().includes(t)))
+      .sort((a, b) => (b.name.toLowerCase().startsWith(q[0]) - a.name.toLowerCase().startsWith(q[0]))).slice(0, 60);
+    title = "Resultater";
+  }
+  const rows = resList.map((a, i) => { const n = scale(a, a.def); return '<div class="res"><button class="rm" data-act="pick" data-i="'+i+'"><div class="nm">'+esc(a.name)+(a.tag ? '<span class="tag">'+a.tag+'</span>' : "")+'</div><div class="sb">'+fmtAmt(a.def, a.unit)+' · '+int(n.kcal)+' kcal · P '+int(n.p)+'</div></button><button class="ra" data-act="qadd" data-i="'+i+'" aria-label="Tilføj '+esc(a.name)+'">+</button></div>'; }).join("");
+  const empty = q.length
+    ? '<div class="empty">Ingen fundet.</div><div class="row2" style="margin-top:0"><button class="btn" data-act="newfood">Opret „'+esc(ui.q.trim())+'“</button><button class="btn" data-act="quick">Hurtig tilføj</button></div>'
+    : '<div class="empty">Ingen mad logget endnu.<br>Opret en fødevare, brug Hurtig tilføj eller Indsæt fra Claude.</div>';
+  $("results").innerHTML = '<h2 class="h2s">'+title+'</h2>' + (resList.length ? '<div class="card" style="padding:4px 16px;margin-top:0">'+rows+'</div>' : empty);
+}
+
+/* ---------- STRATEGI ---------- */
+R.strategi = () => {
+  const T = state.targets, s = dailySeries(), last = s[s.length-1];
+  const fld = (id, lab, val, unit) => '<div class="tline"><label for="'+id+'">'+lab+'</label><span><input id="'+id+'" inputmode="decimal" value="'+fa(val)+'"> <span class="mut small">'+unit+'</span></span></div>';
+  $("v-strategi").innerHTML =
+    '<div class="top"><h1>Strategi</h1></div>'
+  + '<div class="card"><div class="mut small">Ugentligt check-in</div><div style="font-size:20px;font-weight:700;margin-top:2px">Kommer i et senere trin</div><div class="mut small" style="margin-top:6px;line-height:1.45">Når det er bygget, regner appen dit forbrug ud fra vægttrend og indtag og foreslår nye mål hver uge. Indtil da sætter du målene selv herunder (de er sat fra din MacroFactor).</div></div>'
+  + '<div class="card"><h2 style="margin-bottom:6px">Daglige mål</h2>'+fld("tK","Kalorier",T.kcal,"kcal")+fld("tP","Protein",T.p,"g")+fld("tF","Fedt",T.f,"g")+fld("tC","Kulhydrat",T.c,"g")+'<div id="tHint" class="small" style="margin-top:8px"></div></div>'
+  + '<div class="card"><h2 style="margin-bottom:6px">Krop og forbrug</h2>'+fld("tE","Forbrug",state.expenditure,"kcal")+fld("tG","Målvægt",state.goalKg,"kg")
+  + '<div class="tline"><span>Vægttrend nu</span><b>'+(last ? f1(last.tr)+" kg" : "–")+'</b></div></div>'
+  + '<div style="margin-top:14px"><button class="btn pri" data-act="tsave">Gem mål</button></div>';
+  const hint = () => {
+    const k = num($("tK").value), m = 4*nz($("tP").value) + 9*nz($("tF").value) + 4*nz($("tC").value);
+    const off = Math.abs(m - k) > 50;
+    $("tHint").className = "small " + (off ? "warn" : "mut");
+    $("tHint").textContent = "Makroerne giver "+int(m)+" kcal"+(off ? " – det passer ikke med kaloriemålet." : ".");
+  };
+  ["tK","tP","tF","tC"].forEach(id => $(id).addEventListener("input", hint)); hint();
+};
+
+/* ---------- MERE ---------- */
+R.mere = () => {
+  $("v-mere").innerHTML = '<div class="top"><h1>Mere</h1></div><div class="card menu">'
+  + '<button data-act="sub" data-sub="vaegt"><span>Vægt</span><span class="mut">'+state.weights.length+' målinger ›</span></button>'
+  + '<button data-act="sub" data-sub="foods"><span>Egne fødevarer</span><span class="mut">'+state.foods.length+' ›</span></button>'
+  + '<button data-act="sub" data-sub="recipes"><span>Opskrifter</span><span class="mut">'+state.recipes.length+' ›</span></button>'
+  + '<button data-act="sub" data-sub="backup"><span>Data og backup</span><span class="mut">'+(state.lastBackup ? fd5(state.lastBackup) : "ingen")+' ›</span></button></div>'
+  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 2. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
+};
+
+/* ---------- VÆGT ---------- */
+let wRange = 30, wPulse = false, wMsg = {t: "", c: ""};
+R.vaegt = () => {
+  const s = dailySeries(), last = s[s.length-1];
+  const ch7 = last ? trendChange(s, 7) : null, ch30 = last ? trendChange(s, 30) : null;
+  const rows = state.weights.slice(-30).reverse().map(w => '<div class="wrow"><b>'+f1(w.kg)+' kg</b><span class="mut">'+fd5(w.t)+"."+w.t.slice(0,4)+" "+w.t.slice(11)+'</span><button class="x" data-act="wdel" data-t="'+w.t+'" aria-label="Slet måling">×</button></div>').join("");
+  $("v-vaegt").innerHTML =
+    '<button class="back" data-act="back">‹ Tilbage</button><h1>Vægt</h1>'
+  + '<div class="cards3"><div class="card"><div class="l">Trend nu</div><div class="v">'+(last ? f1(last.tr)+" <small>kg</small>" : "–")+'</div></div>'
+  + '<div class="card"><div class="l">7 dage</div><div class="v">'+(ch7 !== null ? signed(ch7)+" <small>kg</small>" : "–")+'</div></div>'
+  + '<div class="card"><div class="l">30 dage</div><div class="v">'+(ch30 !== null ? signed(ch30)+" <small>kg</small>" : "–")+'</div></div></div>'
+  + '<div class="card chartbox"><div class="seg">'+[[30,"30 d"],[90,"90 d"],[0,"Alt"]].map(r => '<button data-act="wrange" data-r="'+r[0]+'" class="'+(wRange === r[0] ? "on" : "")+'">'+r[1]+'</button>').join("")+'</div>'
+  + (last ? chartSvg(s, wRange) : '<div class="empty">Ingen vægte endnu.<br>Tryk „1. Hent fra Health“ og derefter „2. Indsæt“.</div>')+'</div>'
+  + '<div class="row2"><button class="btn" data-act="whealth">1. Hent fra Health</button><button class="btn white'+(wPulse ? " pulse" : "")+'" data-act="wpaste">2. Indsæt</button></div>'
+  + '<div class="msg '+wMsg.c+'">'+esc(wMsg.t)+'</div>'
+  + '<h2 class="h2s">Tilføj vægt</h2><div class="addw"><input id="wMan" inputmode="decimal" placeholder="fx 98,4" aria-label="Vægt i kg"><button class="btn white" data-act="wadd">Gem</button></div>'
+  + '<h2 class="h2s">Seneste målinger</h2><div class="card list" style="margin-top:0">'+(rows || '<div class="empty">Ingen målinger</div>')+'</div>'
+  + '<details id="wDet"><summary>Indsæt virker ikke?</summary><div class="small">Hold fingeren i feltet og vælg Paste:</div><textarea id="wTa" placeholder="2026-12-03T07:12;98,4"></textarea><button class="btn" data-act="wta" style="margin-top:8px">Brug teksten</button></details>';
+};
+function wUse(text){
+  const arr = parseWeights(text);
+  if (!arr.length){ wMsg = {t: "Jeg kunne ikke finde nogen vægte. Kørte genvejen?", c: "err"}; render(); return; }
+  const n = mergeWeights(arr); wPulse = false;
+  wMsg = {t: n ? n+" nye målinger tilføjet ("+arr.length+" læst)." : "Ingen nye målinger. Alt var allerede gemt.", c: "ok"};
+  render();
+}
+
+/* ---------- EGNE FØDEVARER ---------- */
+R.foods = () => {
+  $("v-foods").innerHTML = '<button class="back" data-act="back">‹ Tilbage</button><div class="top"><h1>Egne fødevarer</h1></div>'
+  + '<div style="margin-top:10px"><button class="btn pri" data-act="newfood">+ Ny fødevare</button></div>'
+  + '<div class="card" style="padding:4px 16px">' + (state.foods.length ? state.foods.map(fd => '<div class="res"><button class="rm" data-act="editfood" data-id="'+fd.id+'"><div class="nm">'+esc(fd.name)+'</div><div class="sb">'+int(fd.kcal)+' kcal · P '+fa(fd.p)+' · F '+fa(fd.f)+' · K '+fa(fd.c)+' pr. '+(fd.unit === "stk" ? "stk." : "100 "+fd.unit)+(fd.portion ? " · portion "+int(fd.portion)+" "+fd.unit : "")+'</div></button><button class="ra" data-act="logfood" data-id="'+fd.id+'" aria-label="Log '+esc(fd.name)+'">+</button></div>').join("")
+    : '<div class="empty">Ingen egne fødevarer endnu. Opret dem med tallene fra pakken, så er de hurtige at logge næste gang.</div>') + '</div>';
+};
+
+/* ---------- OPSKRIFTER ---------- */
+let draft = null;
+R.recipes = () => {
+  $("v-recipes").innerHTML = '<button class="back" data-act="back">‹ Tilbage</button><div class="top"><h1>Opskrifter</h1></div>'
+  + '<div style="margin-top:10px"><button class="btn pri" data-act="newrec">+ Ny opskrift</button></div>'
+  + '<div class="card" style="padding:4px 16px">' + (state.recipes.length ? state.recipes.map(r => '<div class="res"><button class="rm" data-act="editrec" data-id="'+r.id+'"><div class="nm">'+esc(r.name)+'</div><div class="sb">'+fa(r.servings)+' portioner · '+int(r.kcal/(r.servings || 1))+' kcal pr. portion · P '+int(r.p/(r.servings || 1))+'</div></button><button class="ra" data-act="logrec" data-id="'+r.id+'" aria-label="Log '+esc(r.name)+'">+</button></div>').join("")
+    : '<div class="empty">Ingen opskrifter endnu. Opret en her, eller tryk „Gem som opskrift“ på et måltid i Madlog.</div>') + '</div>';
+};
+R.recipe = () => {
+  if (!draft){ go(null, "recipes"); return; }
+  const t = sum(draft.items), sv = draft.servings > 0 ? draft.servings : 1;
+  $("v-recipe").innerHTML = '<button class="back" data-act="back-rec">‹ Opskrifter</button><h1>'+(draft.id ? "Ret opskrift" : "Ny opskrift")+'</h1>'
+  + '<label class="fld"><span>Navn</span><input id="rN" value="'+esc(draft.name)+'" placeholder="fx Kyllingesalat" autocomplete="off"></label>'
+  + '<label class="fld"><span>Antal portioner</span><input id="rS" inputmode="decimal" value="'+fa(draft.servings)+'"></label>'
+  + '<h2 class="h2s">Ingredienser</h2><div class="card" style="padding:4px 16px;margin-top:0">'
+  + (draft.items.length ? draft.items.map((x, i) => '<div class="wrow"><div style="min-width:0"><div>'+esc(x.name)+'</div><div class="mut small">'+fmtAmt(x.amount, x.unit)+' · '+int(x.kcal)+' kcal · P '+int(x.p)+'</div></div><button class="x" data-act="rdel" data-i="'+i+'" aria-label="Fjern">×</button></div>').join("") : '<div class="empty">Ingen ingredienser endnu.</div>')
+  + '</div><div style="margin-top:10px"><button class="btn" data-act="radd">+ Tilføj ingrediens</button></div>'
+  + '<div class="card"><div class="tline"><span>Hele opskriften</span><b>'+int(t.kcal)+' kcal</b></div><div class="tline"><span>Pr. portion</span><b id="rPer">'+int(t.kcal/sv)+' kcal · P '+int(t.p/sv)+' · F '+int(t.f/sv)+' · K '+int(t.c/sv)+'</b></div></div>'
+  + '<div style="margin-top:14px"><button class="btn pri" data-act="rsave">Gem opskrift</button></div>'
+  + (draft.id ? '<button class="btn danger" data-act="rremove">Slet opskrift</button>' : "");
+  $("rN").addEventListener("input", e => { draft.name = e.target.value; });
+  $("rS").addEventListener("input", e => {
+    draft.servings = num(e.target.value); const s2 = draft.servings > 0 ? draft.servings : 1;
+    $("rPer").textContent = int(t.kcal/s2)+" kcal · P "+int(t.p/s2)+" · F "+int(t.f/s2)+" · K "+int(t.c/s2);
+  });
+};
+function openRecipe(r){
+  draft = r ? JSON.parse(JSON.stringify(r)) : {id: null, name: "", servings: 1, items: []};
+  go(null, "recipe");
+}
+
+/* ---------- BACKUP ---------- */
+R.backup = () => {
+  $("v-backup").innerHTML = '<button class="back" data-act="back">‹ Tilbage</button><h1>Data og backup</h1>'
+  + '<div class="card"><div style="font-weight:600">Fuld backup</div><div class="mut small" style="margin-top:4px;line-height:1.45">Gemmer alt: mad, fødevarer, opskrifter, vægt og mål i én fil. Vælg „Gem i Filer“ og læg den i iCloud Drive.<br>Sidste backup: '+(state.lastBackup ? longDate(state.lastBackup) : "ingen")+'.</div>'
+  + '<div class="row2"><button class="btn pri" data-act="bexport">Tag backup</button><button class="btn" data-act="bimport">Gendan backup</button></div></div>'
+  + '<div class="card"><div style="font-weight:600">Vægt som CSV</div><div class="mut small" style="margin-top:4px">Til regneark eller andre apps.</div>'
+  + '<div class="row2"><button class="btn" data-act="cexport">Eksportér CSV</button><button class="btn" data-act="cimport">Importér CSV</button></div></div>'
+  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">'+Object.keys(state.log).length+' dage med mad · '+state.foods.length+' fødevarer · '+state.recipes.length+' opskrifter · '+state.weights.length+' vægte.</p>';
+};
+async function shareFile(name, text, type){
+  const file = new File([text], name, {type});
+  try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: name}); return true; } }
+  catch(e){ if (e && e.name === "AbortError") return false; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  return true;
+}
 
 /* ---------- handlinger ---------- */
-$("seg").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  range = +b.dataset.r;
-  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
-  render();
+const A = {
+  tab: b => { if (b.dataset.tab === "madlog" && ui.tab !== "madlog") ui.day = ui.day || today(); go(b.dataset.tab); },
+  plus: () => { if (ui.tab !== "madlog") ui.day = today(); ui.meal = defMeal(); ui.q = ""; go("tilfoej"); },
+  sub: b => go(null, b.dataset.sub),
+  back: () => go(null, null),
+  close: () => closeSheet(),
+  done: () => go("madlog"),
+  day: b => { ui.day = b.dataset.k; render(); },
+  week: b => { ui.day = addD(ui.day, +b.dataset.n); render(); },
+  addto: b => { ui.meal = +b.dataset.meal; ui.q = ""; go("tilfoej"); },
+  edit: b => { const e = dayItems(ui.day).find(x => x.id === b.dataset.id); if (e) editEntrySheet(ui.day, e); },
+  copyy: b => {
+    const m = +b.dataset.meal, src = dayItems(addD(ui.day, -1)).filter(e => e.meal === m), day = ui.day;
+    const ids = src.map(e => { const n = Object.assign({}, e, {id: uid(), at: nowHM()}); (state.log[day] = state.log[day] || []).push(n); return n.id; });
+    save(); render(); toast("Kopieret "+src.length+" til "+MEALS[m], () => ids.forEach(id => removeEntry(day, id)));
+  },
+  saverec: b => {
+    const m = +b.dataset.meal, es = dayItems(ui.day).filter(e => e.meal === m);
+    const name = prompt("Navn på opskriften", MEALS[m]); if (name === null) return;
+    const items = es.map(e => ({name: e.name, amount: e.amount, unit: e.unit, src: e.src, kcal: e.kcal, p: e.p, f: e.f, c: e.c}));
+    state.recipes.push(Object.assign({id: uid(), name: name.trim() || MEALS[m], servings: 1, items}, sum(items)));
+    state.recipes.sort((a, b) => a.name.localeCompare(b.name, "da")); save(); toast("Gemt som opskrift.");
+  },
+  pick: b => logSheet(resList[+b.dataset.i]),
+  qadd: b => {
+    const a = resList[+b.dataset.i], e = addEntry(a, a.def, ui.meal, ui.day);
+    toast("Tilføjet til "+MEALS[ui.meal]+" · "+int(e.kcal)+" kcal", undoAdd(ui.day, e.id)); rResults();
+  },
+  quick: () => quickSheet(),
+  claude: () => claudeSheet(),
+  scan: () => toast("Stregkode-scanning kommer i næste trin."),
+  newfood: () => foodSheet(null, ui.tab === "tilfoej" && !ui.sub ? ui.q.trim() : "", fd => { if (ui.tab === "tilfoej" && !ui.sub) logSheet(fromFood(fd)); }),
+  editfood: b => { const fd = state.foods.find(x => x.id === b.dataset.id); if (fd) foodSheet(fd); },
+  logfood: b => { const fd = state.foods.find(x => x.id === b.dataset.id); if (fd){ if (ui.tab !== "madlog" && ui.tab !== "tilfoej") ui.day = today(); logSheet(fromFood(fd)); } },
+  newrec: () => openRecipe(null),
+  editrec: b => openRecipe(state.recipes.find(x => x.id === b.dataset.id)),
+  logrec: b => { const r = state.recipes.find(x => x.id === b.dataset.id); if (r){ if (ui.tab !== "madlog" && ui.tab !== "tilfoej") ui.day = today(); logSheet(fromRecipe(r)); } },
+  "back-rec": () => { if (draft && (draft.items.length || draft.name) && !confirm("Gå tilbage uden at gemme?")) return; draft = null; go(null, "recipes"); },
+  radd: () => pickSheet(x => { draft.items.push(x); render(); }),
+  rdel: b => { draft.items.splice(+b.dataset.i, 1); render(); },
+  rsave: () => {
+    const name = (draft.name || "").trim();
+    if (!name){ toast("Giv opskriften et navn.", null, true); return; }
+    if (!draft.items.length){ toast("Tilføj mindst én ingrediens.", null, true); return; }
+    const servings = draft.servings > 0 ? draft.servings : 1;
+    const obj = Object.assign({}, draft, {name, servings}, sum(draft.items));
+    if (draft.id){ const i = state.recipes.findIndex(x => x.id === draft.id); if (i >= 0) state.recipes[i] = obj; else state.recipes.push(obj); }
+    else { obj.id = uid(); state.recipes.push(obj); }
+    state.recipes.sort((a, b) => a.name.localeCompare(b.name, "da"));
+    save(); draft = null; go(null, "recipes"); toast("Opskrift gemt.");
+  },
+  rremove: () => {
+    if (!confirm("Slet opskriften? Mad du allerede har logget bliver liggende.")) return;
+    state.recipes = state.recipes.filter(x => x.id !== draft.id); save(); draft = null; go(null, "recipes"); toast("Opskrift slettet.");
+  },
+  tsave: () => {
+    const v = id => num($(id).value);
+    const k = v("tK"), p = v("tP"), f = v("tF"), c = v("tC"), e = v("tE"), g = v("tG");
+    if (![k, p, f, c, e].every(x => x >= 0) || !(k > 0)){ toast("Tjek tallene – et felt er tomt eller forkert.", null, true); return; }
+    state.targets = {kcal: k, p, f, c}; state.expenditure = e; if (g > 0) state.goalKg = g;
+    save(); render(); toast("Mål gemt.");
+  },
+  wrange: b => { wRange = +b.dataset.r; render(); },
+  whealth: () => { wPulse = true; wMsg = {t: "Genvejen kører. Kom tilbage hertil og tryk 2. Indsæt.", c: ""}; render(); location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT); },
+  wpaste: async () => {
+    try { wUse(await navigator.clipboard.readText()); }
+    catch(e){ wMsg = {t: "Telefonen afviste indsæt. Brug feltet nederst.", c: "err"}; render(); $("wDet").open = true; }
+  },
+  wta: () => wUse($("wTa").value),
+  wadd: () => {
+    const v = num($("wMan").value);
+    if (!(v >= 20 && v <= 400)){ wMsg = {t: "Skriv en vægt mellem 20 og 400 kg.", c: "err"}; render(); return; }
+    const d = new Date();
+    mergeWeights([{t: dk(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes()), kg: Math.round(v*10)/10}]);
+    wMsg = {t: "Gemt.", c: "ok"}; render();
+  },
+  wdel: b => {
+    if (!confirm("Slet denne måling?")) return;
+    state.weights = state.weights.filter(w => w.t !== b.dataset.t); save(); render();
+  },
+  bexport: async () => {
+    const txt = JSON.stringify({app: "makro", v: 2, exported: new Date().toISOString(), data: state});
+    const ok = await shareFile("makro-backup-"+today()+".json", txt, "application/json");
+    if (ok){ state.lastBackup = today(); save(); render(); toast("Backup lavet."); }
+  },
+  bimport: () => $("fileJson").click(),
+  cexport: () => shareFile("makro-vaegt.csv", "dato;kg\n" + state.weights.map(w => w.t+";"+w.kg.toFixed(1)).join("\n") + "\n", "text/csv"),
+  cimport: () => $("fileCsv").click()
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const fn = A[b.dataset.act]; if (fn){ e.preventDefault(); fn(b, e); }
 });
-$("bHealth").addEventListener("click", () => {
-  $("bPaste").classList.add("pulse");
-  say("Genvejen kører. Kom tilbage hertil og tryk 2. Indsæt.");
-  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT);
-});
-function useText(text){
-  const arr = parseWeights(text);
-  if (!arr.length){ say("Jeg kunne ikke finde nogen vægte i teksten. Kørte genvejen?", "err"); return; }
-  const n = mergeWeights(arr);
-  $("bPaste").classList.remove("pulse");
-  say(n ? n + " nye målinger tilføjet (" + arr.length + " læst)." : "Ingen nye målinger. Alt var allerede gemt.", "ok");
-  render();
-}
-$("bPaste").addEventListener("click", async () => {
-  try { useText(await navigator.clipboard.readText()); }
-  catch(e){ say("Din telefon afviste at læse udklipsholderen. Brug feltet under Data og backup.", "err"); $("ta").closest("details").open = true; }
-});
-$("bTa").addEventListener("click", () => useText($("ta").value));
-$("bAdd").addEventListener("click", () => {
-  const v = parseFloat($("manual").value.replace(",", "."));
-  if (!(v >= 20 && v <= 400)){ say("Skriv en vægt mellem 20 og 400 kg.", "err"); return; }
-  const d = new Date(), p = n => String(n).padStart(2, "0");
-  const t = d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
-  mergeWeights([{t, kg: Math.round(v*10)/10}]);
-  $("manual").value = ""; say("Gemt.", "ok"); render();
-});
-$("list").addEventListener("click", e => {
-  const b = e.target.closest(".x"); if (!b) return;
-  if (!confirm("Slet denne måling?")) return;
-  state.weights = state.weights.filter(w => w.t !== b.dataset.t); save(); render();
-});
-$("bExport").addEventListener("click", async () => {
-  const csv = "dato;kg\n" + state.weights.map(w => w.t + ";" + w.kg.toFixed(1)).join("\n") + "\n";
-  const file = new File([csv], "makro-vaegt.csv", {type: "text/csv"});
+$("fileJson").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
-    if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: "Makro vægt"}); return; }
-  } catch(e){ if (e && e.name === "AbortError") return; }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    const o = JSON.parse(await f.text()), d = o && o.data;
+    if (!d || !Array.isArray(d.weights) || typeof d.log !== "object") throw new Error("format");
+    const when = o.exported ? o.exported.slice(0, 10) : "ukendt dato";
+    if (!confirm("Erstat ALLE data på telefonen med backuppen fra "+when+"?")) return;
+    state = fresh(d); save(); render(); toast("Backup gendannet.");
+  } catch(err){ toast("Filen er ikke en Makro-backup.", null, true); }
 });
-$("bImport").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  useText(await f.text()); e.target.value = "";
+$("fileCsv").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const arr = parseWeights(await f.text());
+  if (!arr.length){ toast("Ingen vægte fundet i filen.", null, true); return; }
+  const n = mergeWeights(arr); render(); toast(n+" nye vægte importeret.");
 });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && $("bPaste").classList.contains("pulse")) say("Tilbage igen. Tryk nu 2. Indsæt.");
+  if (document.hidden) return;
+  const td = today();
+  if (td !== ui.lastToday){ if (ui.day === ui.lastToday) ui.day = td; ui.lastToday = td; }
+  if (wPulse && ui.sub === "vaegt") wMsg = {t: "Tilbage igen. Tryk nu 2. Indsæt.", c: ""};
+  if (!$("sheet").classList.contains("on")) render();
 });
 
 render();
