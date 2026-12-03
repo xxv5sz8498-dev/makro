@@ -178,7 +178,7 @@ svg.ch{width:100%;height:auto;display:block}
 
 <div id="sheet"><div class="bgd" data-act="close"></div><div id="sheetPanel" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="fileJson" hidden>
 <input type="file" id="fileCsv" accept=".csv,.txt,text/csv,text/plain" hidden>
 
 <script>
@@ -1195,7 +1195,10 @@ document.addEventListener("click", e => {
 $("fileJson").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
-    const o = JSON.parse(await f.text()), d = o && o.data;
+    let txt = await f.text();
+    if (/&quot;/.test(txt)) txt = txt.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const i0 = txt.indexOf("{"), i1 = txt.lastIndexOf("}");
+    const o = JSON.parse(txt.slice(i0, i1 + 1)), d = o && o.data;
     if (o && o.app === "makro-import"){
       const nd = Object.keys(o.hist || {}).length;
       if (!confirm("Importér historik fra "+(o.from || "anden app")+": "+nd+" dage med mad og "+(o.weights || []).length+" vægte? Dine egne data bliver liggende.")) return;
