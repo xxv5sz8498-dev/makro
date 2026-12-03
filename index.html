@@ -96,6 +96,10 @@ h2{font-size:17px;font-weight:600;margin:0}
 .tag{font-size:11px;color:var(--acc);border:1px solid #3a3a3a;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
 .empty{color:var(--mut);padding:22px 6px;text-align:center;font-size:14px}
 /* sheet */
+.scanbox{position:relative;margin-top:14px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scframe{position:absolute;left:8%;right:8%;top:26%;bottom:26%;border:2px solid var(--acc);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.4);pointer-events:none}
+.note{font-size:13px;color:var(--mut);line-height:1.45;margin-top:8px}
 #sheet{position:fixed;inset:0;z-index:30;display:none}
 #sheet.on{display:block}
 #sheet .bgd{position:absolute;inset:0;background:rgba(0,0,0,.6)}
@@ -274,10 +278,13 @@ function toast(msg, undo, err){
   clearTimeout(toastT); toastT = setTimeout(() => { t.className = ""; }, undo ? 5000 : 2600);
 }
 function openSheet(html){
+  runCleanup();
   $("sheetPanel").innerHTML = '<button class="sx" data-act="close" aria-label="Luk">×</button>' + html;
   $("sheet").classList.add("on"); $("sheetPanel").scrollTop = 0;
 }
-function closeSheet(){ $("sheet").classList.remove("on"); $("sheetPanel").innerHTML = ""; }
+let sheetCleanup = null;
+function runCleanup(){ const f = sheetCleanup; sheetCleanup = null; if (f) try { f(); } catch(e){} }
+function closeSheet(){ runCleanup(); $("sheet").classList.remove("on"); $("sheetPanel").innerHTML = ""; }
 const mealSelect = (id, sel) => '<label class="fld"><span>Måltid</span><select id="'+id+'">'+MEALS.map((m,i) => '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+m+'</option>').join("")+'</select></label>';
 const m4 = n => '<div class="m4"><div><b>'+int(n.kcal)+'</b><span>kcal</span></div><div><b>'+int(n.p)+'</b><span>protein g</span></div><div><b>'+int(n.f)+'</b><span>fedt g</span></div><div><b>'+int(n.c)+'</b><span>kulhydr. g</span></div></div>';
 
@@ -461,10 +468,12 @@ function claudeSheet(){
 
 /* ---------- fødevare-ark ---------- */
 function foodSheet(fd, prefill, after){
-  const f0 = fd || {name: prefill || "", unit: "g", kcal: "", p: "", f: "", c: "", portion: ""};
+  const pre = prefill && typeof prefill === "object" ? prefill : null;
+  const f0 = fd || pre || {name: prefill || "", unit: "g", kcal: "", p: "", f: "", c: "", portion: ""};
   let unit = f0.unit;
   const v = x => x === "" || x == null ? "" : fa(x);
-  openSheet('<h2>'+(fd ? "Ret fødevare" : "Ny fødevare")+'</h2>'
+  openSheet('<h2 style="padding-right:40px">'+(fd ? "Ret fødevare" : pre && pre.title ? pre.title : "Ny fødevare")+'</h2>'
+    + (pre && pre.note ? '<div class="note">'+esc(pre.note)+'</div>' : "")
     + '<label class="fld"><span>Navn</span><input id="fdN" value="'+esc(f0.name)+'" autocomplete="off" placeholder="fx Skyr naturel"></label>'
     + '<div class="seg" id="fdU"><button data-u="g">Gram</button><button data-u="ml">Milliliter</button><button data-u="stk">Stk.</button></div>'
     + '<div class="mut small" id="fdPer" style="margin-top:12px"></div>'
@@ -491,6 +500,7 @@ function foodSheet(fd, prefill, after){
     if (!(k >= 0)) k = 0;
     const port = num($("fdPort").value);
     const obj = Object.assign(fd || {id: uid()}, {name, unit, kcal: r1(k), p: r1(p), f: r1(f), c: r1(c), portion: unit !== "stk" && port > 0 ? port : null});
+    if (f0.barcode) obj.barcode = f0.barcode;
     if (!fd) state.foods.push(obj);
     state.foods.sort((a, b) => a.name.localeCompare(b.name, "da"));
     save(); closeSheet(); render();
@@ -528,6 +538,151 @@ function pickSheet(onPick){
   });
   $("pkQuick").onclick = () => quickSheet({title: "Hurtig ingrediens", ingredient: true, onDone: a => onPick({name: a.name, amount: 1, unit: "portion", src: {k: "quick"}, kcal: a.kcal, p: a.p, f: a.f, c: a.c})});
 }
+
+/* ---------- stregkode og Open Food Facts ---------- */
+const OFF_P = "https://world.openfoodfacts.org/api/v2/product/";
+const OFF_S = "https://search.openfoodfacts.org/search";
+const OFF_FIELDS = "code,product_name,product_name_da,brands,quantity,serving_quantity,nutriments";
+const normBc = c => String(c || "").replace(/^0+/, "");
+async function getJson(url, ms){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 9000);
+  try { const r = await fetch(url, {signal: ac.signal}); if (!r.ok) throw new Error("http "+r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+function cleanBrand(b){
+  if (Array.isArray(b)) b = b[0];
+  b = String(b || "").split(",")[0].replace(/^[a-z]{2}:/i, "").replace(/-/g, " ").trim();
+  return b ? b.charAt(0).toUpperCase() + b.slice(1) : "";
+}
+function offToFood(p){
+  const n = p.nutriments || {};
+  let kcal = num(n["energy-kcal_100g"]);
+  if (isNaN(kcal)){ const kj = num(n["energy_100g"]); kcal = isNaN(kj) ? NaN : kj / 4.184; }
+  const pr = num(n.proteins_100g), ft = num(n.fat_100g), c = num(n.carbohydrates_100g);
+  const qty = String(p.quantity || "");
+  const liquid = /\d\s*(ml|cl|dl|l|liter)\b/i.test(qty) && !/\d\s*(g|kg)\b/i.test(qty);
+  const brand = cleanBrand(p.brands);
+  let name = String(p.product_name_da || p.product_name || "").trim() || "Produkt "+p.code;
+  if (brand && !name.toLowerCase().includes(brand.toLowerCase())) name += " ("+brand+")";
+  const sv = num(p.serving_quantity);
+  const miss = isNaN(kcal) || isNaN(pr) || isNaN(ft) || isNaN(c);
+  let note = "Fra Open Food Facts, som brugerne selv udfylder. Tjek tallene mod pakken, før du gemmer.";
+  const m = 4*(pr||0) + 4*(c||0) + 9*(ft||0);
+  if (miss) note = "Open Food Facts mangler nogle tal for den her vare. Udfyld resten fra pakken.";
+  else if (m > 20 && Math.abs(m - kcal) / kcal > 0.3) note = "Kalorierne passer ikke med makroerne, så noget er sandsynligvis forkert. Tjek tallene mod pakken.";
+  const R1 = v => isNaN(v) ? "" : r1(v);
+  return {name, unit: liquid ? "ml" : "g", kcal: R1(kcal), p: R1(pr), f: R1(ft), c: R1(c), portion: sv > 0 ? sv : "", barcode: String(p.code || ""), note, title: "Tjek tallene"};
+}
+let lookupTok = 0;
+function afterFoodSaved(fd){ logSheet(fromFood(fd)); }
+function newFromCode(code){
+  foodSheet(null, {name: "", unit: "g", kcal: "", p: "", f: "", c: "", portion: "", barcode: code, title: "Ny fødevare", note: "Stregkode "+code+". Tast tallene fra pakken (pr. 100 g), så findes varen næste gang du scanner den."}, afterFoodSaved);
+}
+async function lookupBarcode(code){
+  const own = state.foods.find(f => f.barcode && normBc(f.barcode) === normBc(code));
+  if (own){ closeSheet(); logSheet(fromFood(own)); return; }
+  const tok = ++lookupTok;
+  openSheet('<h2 style="padding-right:40px">Leder efter varen …</h2><div class="mut small" style="margin-top:8px">Stregkode '+esc(code)+'. Henter fra Open Food Facts.</div>');
+  let d = null, err = null;
+  try { d = await getJson(OFF_P + encodeURIComponent(code) + ".json?fields=" + OFF_FIELDS); } catch(e){ err = e; }
+  if (tok !== lookupTok || !$("sheet").classList.contains("on")) return;
+  if (err){
+    openSheet('<h2 style="padding-right:40px">Ingen forbindelse</h2><div class="mut small" style="margin-top:8px;line-height:1.45">Jeg kunne ikke nå Open Food Facts. Varer du har gemt før, kan du stadig scanne uden net.</div>'
+      + '<div style="margin-top:16px"><button class="btn pri" id="lkRetry">Prøv igen</button></div><button class="btn" id="lkNew" style="margin-top:8px">Opret selv med stregkoden</button>');
+    $("lkRetry").onclick = () => lookupBarcode(code);
+    $("lkNew").onclick = () => newFromCode(code);
+    return;
+  }
+  if (!d || d.status !== 1 || !d.product){
+    openSheet('<h2 style="padding-right:40px">Varen findes ikke</h2><div class="mut small" style="margin-top:8px;line-height:1.45">Stregkode '+esc(code)+' er ikke i Open Food Facts. Opret den selv, så genkender appen den næste gang.</div>'
+      + '<div style="margin-top:16px"><button class="btn pri" id="lkNew">Opret med stregkoden</button></div><button class="btn" id="lkAgain" style="margin-top:8px">Scan igen</button>');
+    $("lkNew").onclick = () => newFromCode(code);
+    $("lkAgain").onclick = () => scanSheet();
+    return;
+  }
+  foodSheet(null, offToFood(d.product), afterFoodSaved);
+}
+
+let zxP = null;
+function loadZX(){
+  if (zxP) return zxP;
+  zxP = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = "zxing-reader.js";
+    s.onload = () => { try { ZXingWASM.setZXingModuleOverrides({locateFile: (p, pre) => p.endsWith(".wasm") ? "zxing_reader.wasm" : pre + p}); res(ZXingWASM); } catch(e){ rej(e); } };
+    s.onerror = () => rej(new Error("zx"));
+    document.head.appendChild(s);
+  });
+  zxP.catch(() => { zxP = null; });
+  return zxP;
+}
+function scanSheet(){
+  openSheet('<h2 style="padding-right:40px">Scan stregkode</h2>'
+    + '<div class="scanbox"><video id="scV" playsinline muted autoplay></video><div class="scframe"></div></div>'
+    + '<div class="mut small" id="scMsg" style="margin-top:10px;text-align:center;line-height:1.4">Starter kamera …</div>'
+    + '<label class="fld"><span>Eller skriv tallene under stregkoden</span><div style="display:flex;gap:8px"><input id="scM" inputmode="numeric" placeholder="fx 5701234567893" autocomplete="off"><button class="btn" id="scGo" style="width:auto;padding:12px 18px">Find</button></div></label>');
+  let stop = false, stream = null, timer = null;
+  const stopAll = () => { stop = true; clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  sheetCleanup = stopAll;
+  const msg = t => { const m = $("scMsg"); if (m) m.textContent = t; };
+  const found = code => { if (navigator.vibrate) try { navigator.vibrate(60); } catch(e){} stopAll(); sheetCleanup = null; lookupBarcode(code); };
+  $("scGo").onclick = () => {
+    const c = $("scM").value.replace(/\s/g, "");
+    if (!/^\d{8,14}$/.test(c)){ toast("Skriv 8 til 14 cifre.", null, true); return; }
+    found(c);
+  };
+  (async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ msg("Kameraet kan ikke bruges her. Skriv tallene i stedet."); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
+    catch(e){ msg(e && e.name === "NotAllowedError" ? "Appen må ikke bruge kameraet. Tillad det, eller skriv tallene i stedet." : "Kunne ikke starte kameraet. Skriv tallene i stedet."); return; }
+    if (stop){ stream.getTracks().forEach(t => t.stop()); return; }
+    const v = $("scV"); v.srcObject = stream; try { await v.play(); } catch(e){}
+    msg("Hold stregkoden midt i rammen");
+    let zx; try { zx = await loadZX(); } catch(e){ msg("Scanneren kunne ikke hentes. Skriv tallene i stedet."); return; }
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d", {willReadFrequently: true});
+    const tick = async () => {
+      if (stop) return;
+      if (v.videoWidth){
+        const w = Math.min(v.videoWidth, 1280), k = w / v.videoWidth, h = Math.round(v.videoHeight * k), ch = Math.round(h * 0.6), sy = Math.round((h - ch) / 2);
+        cv.width = w; cv.height = ch; cx.drawImage(v, 0, sy / k, v.videoWidth, ch / k, 0, 0, w, ch);
+        try {
+          const r = await zx.readBarcodesFromImageData(cx.getImageData(0, 0, w, ch), {formats: ["EAN-13", "EAN-8", "UPC-A", "UPC-E"], tryHarder: true, maxNumberOfSymbols: 1});
+          if (stop) return;
+          if (r.length && r[0].text){ found(r[0].text); return; }
+        } catch(e){}
+      }
+      timer = setTimeout(tick, 120);
+    };
+    tick();
+  })();
+}
+
+let offState = null, offTok = 0;
+async function offSearch(){
+  const q = ui.q.trim(); if (q.length < 2) return;
+  const tok = ++offTok; offState = {q, status: "loading"}; rOff();
+  try {
+    const d = await getJson(OFF_S + "?q=" + encodeURIComponent(q) + "&page_size=25&fields=code,product_name,brands,quantity");
+    if (tok !== offTok) return;
+    const dkp = c => /^57[0-9]/.test(c) ? 1 : 0;
+    const items = (d.hits || []).filter(h => h.code && h.product_name).sort((a, b) => dkp(b.code) - dkp(a.code)).slice(0, 15);
+    offState = {q, status: "done", items};
+  } catch(e){ if (tok === offTok) offState = {q, status: "err"}; }
+  rOff();
+}
+function offHtml(){
+  const q = ui.q.trim(); if (q.length < 2) return "";
+  let body;
+  if (!offState || offState.q !== q) body = '<button class="btn" data-act="offsearch">Søg efter „'+esc(q)+'“ på Open Food Facts</button>';
+  else if (offState.status === "loading") body = '<div class="empty" style="padding:14px">Søger …</div>';
+  else if (offState.status === "err") body = '<div class="empty" style="padding:14px">Ingen forbindelse til Open Food Facts.</div><button class="btn" data-act="offsearch">Prøv igen</button>';
+  else if (!offState.items.length) body = '<div class="empty" style="padding:14px">Intet fundet på Open Food Facts.</div>';
+  else body = '<div class="card" style="padding:4px 16px;margin-top:0">' + offState.items.map((h, i) => {
+    const b = cleanBrand(h.brands), sub = [b, h.quantity].filter(Boolean).join(" · ");
+    return '<div class="res"><button class="rm" data-act="offpick" data-i="'+i+'"><div class="nm">'+esc(h.product_name)+'</div><div class="sb">'+esc(sub || h.code)+'</div></button></div>';
+  }).join("") + '</div>';
+  return '<h2 class="h2s">Open Food Facts</h2>' + body;
+}
+function rOff(){ const el = $("offBox"); if (el) el.innerHTML = offHtml(); }
 
 /* ---------- vægt-trend ---------- */
 const TREND_BASE = 0.75; // tilpasset til MacroFactors trend (afvigelse ca. 0,3 kg på dine data)
@@ -659,10 +814,11 @@ R.tilfoej = () => {
   + '<div class="searchrow"><label class="search">'+I.search+'<input id="q" type="search" placeholder="Søg i dine fødevarer" autocomplete="off" value="'+esc(ui.q)+'"></label><button class="scan" data-act="scan" aria-label="Scan stregkode">'+I.scan+'</button></div>'
   + '<div class="grid3"><button class="q" data-act="quick">'+I.bolt+'Hurtig tilføj</button><button class="q" data-act="claude">'+I.clip+'Indsæt fra Claude</button><button class="q" data-act="newfood">'+I.plusc+'Ny fødevare</button>'
   + '<button class="q" data-act="sub" data-sub="recipes">'+I.book+'Opskrifter</button><button class="q" data-act="sub" data-sub="foods">'+I.heart+'Egne fødevarer</button><button class="q" data-act="sub" data-sub="vaegt">'+I.scale+'Vægt</button></div>'
-  + '<div id="results"></div>';
+  + '<div id="results"></div><div id="offBox"></div>';
   $("mealSel").addEventListener("change", e => { ui.meal = +e.target.value; });
-  $("q").addEventListener("input", e => { ui.q = e.target.value; rResults(); });
-  rResults();
+  $("q").addEventListener("input", e => { ui.q = e.target.value; rResults(); rOff(); });
+  $("q").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); if (ui.q.trim().length >= 2){ e.target.blur(); offSearch(); } } });
+  rResults(); rOff();
 };
 function rResults(){
   const q = ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -827,7 +983,9 @@ const A = {
   },
   quick: () => quickSheet(),
   claude: () => claudeSheet(),
-  scan: () => toast("Stregkode-scanning kommer i næste trin."),
+  scan: () => scanSheet(),
+  offsearch: () => offSearch(),
+  offpick: b => { const h = offState && offState.items && offState.items[+b.dataset.i]; if (h) lookupBarcode(h.code); },
   newfood: () => foodSheet(null, ui.tab === "tilfoej" && !ui.sub ? ui.q.trim() : "", fd => { if (ui.tab === "tilfoej" && !ui.sub) logSheet(fromFood(fd)); }),
   editfood: b => { const fd = state.foods.find(x => x.id === b.dataset.id); if (fd) foodSheet(fd); },
   logfood: b => { const fd = state.foods.find(x => x.id === b.dataset.id); if (fd){ if (ui.tab !== "madlog" && ui.tab !== "tilfoej") ui.day = today(); logSheet(fromFood(fd)); } },
