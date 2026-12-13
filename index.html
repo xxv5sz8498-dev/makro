@@ -14,7 +14,7 @@
 <style>
 :root{--bg:#121212;--card:#1e1e1e;--card2:#2a2a2a;--line:#2c2c2c;--txt:#f2f2f2;--mut:#a3a3a3;--acc:#a78bfa;--fat:#f5c26b;--carb:#6fb5f0;--good:#7dd3a8;--bad:#f08a7e;--dot:#6fbf8e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;overflow-x:hidden;width:100%;background:var(--bg);color:var(--txt);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;font-size:16px}
 .view{display:none;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 112px);max-width:560px;margin:0 auto}
@@ -186,7 +186,7 @@ svg.ch{width:100%;height:auto;display:block}
 let expCache = null;
 const KEY = "makro.v1", UIKEY = "makro.ui", SHORTCUT = "Send vægt";
 const MEALS = ["Morgenmad", "Frokost", "Aftensmad", "Snacks"];
-const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: []};
+const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, startKg: 107, etaLog: {}, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: []};
 const CLAUDE_PROMPT = "Vurdér kalorier og makroer for maden (billede eller beskrivelse). Svar KUN med én linje pr. ret i dette format og ingen anden tekst:\nCLAUDE|<Morgenmad/Frokost/Aftensmad/Snacks>|<navn>|<mængde, fx 350 g>|<kcal> kcal|P<protein i g>|K<kulhydrat i g>|F<fedt i g>";
 
 /* ---------- lager ---------- */
@@ -813,7 +813,7 @@ function nextCheckin(){
 function goalInfo(){
   const s = dailySeries(), last = s[s.length-1], G = state.goalKg, P = state.plan;
   if (!last || !(G > 0)) return null;
-  const start = s[0].w, left = last.tr - G, dir = left > 0 ? -1 : 1;
+  const start = state.startKg > 0 ? state.startKg : s[0].w, left = last.tr - G, dir = left > 0 ? -1 : 1;
   const fmt = wk => { const d = pdk(addD(today(), Math.round(wk*7))); return d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear(); };
   const o = {tr: last.tr, G, start, left, done: Math.abs(left) < 0.3 || (P.mode === "tab" && left <= 0) || (P.mode === "tag" && left >= 0), prog: null, act: null, plan: null};
   if (Math.abs(start - G) > 0.5) o.prog = Math.max(0, Math.min(1, (start - last.tr)/(start - G)));
@@ -824,7 +824,7 @@ function goalInfo(){
   if (ch !== null){
     const perWk = ch/n*7, toward = perWk*dir;
     o.act = {perWk, n, ok: toward >= 0.05};
-    if (o.act.ok){ const wk = Math.abs(left)/toward; o.act.weeks = wk; o.act.date = wk > 156 ? null : fmt(wk); o.act.far = wk > 156; }
+    if (o.act.ok){ const wk = Math.abs(left)/toward; o.act.weeks = wk; o.act.date = wk > 156 ? null : fmt(wk); o.act.days = Math.round(wk*7); o.act.far = wk > 156; }
   }
   if (P.mode !== "hold" && ((P.mode === "tab" && dir < 0) || (P.mode === "tag" && dir > 0))){
     const wk = Math.abs(Math.log(G/last.tr)/Math.log(1 + dir*P.rate/100));
@@ -837,8 +837,20 @@ function etaText(){
   const g = goalInfo();
   if (!g) return "";
   if (g.done) return "Du er nået målvægten.";
-  if (g.act && g.act.ok) return g.act.date ? "Målvægt "+f1(g.G)+" kg "+g.act.date+", ud fra dit tempo de seneste "+(g.act.n/7)+" uger. Datoen opdateres, hver gang du vejer dig." : "Med dit tempo nu tager det mere end 3 år.";
+  if (g.act && g.act.ok) return g.act.date ? "Målvægt "+f1(g.G)+" kg "+g.act.date+" (om "+g.act.days+" dage), ud fra dit tempo de seneste "+(g.act.n/7)+" uger. Datoen opdateres, hver gang du vejer dig." : "Med dit tempo nu tager det mere end 3 år.";
   return "Ingen dato endnu. Vægten bevæger sig ikke mod målet lige nu.";
+}
+function etaCompare(g){
+  // gemmer dagens forventede måldato og sammenligner med seneste tidligere dag
+  if (!g.act || !g.act.ok || !g.act.date) return "";
+  const td = today(), tgt = addD(td, g.act.days), L = state.etaLog || (state.etaLog = {});
+  if (L[td] !== tgt){ L[td] = tgt; const ks = Object.keys(L).sort(); while (ks.length > 90) delete L[ks.shift()]; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+  const prev = Object.keys(L).filter(k => k < td).sort().pop();
+  if (!prev) return '<div class="mut small" style="margin-top:6px">I morgen kan du se, om datoen rykker frem eller tilbage.</div>';
+  const diff = Math.round((pdk(L[prev]) - pdk(tgt))/864e5), when = prev === addD(td, -1) ? "i går" : "sidst ("+pdk(prev).getDate()+"/"+(pdk(prev).getMonth()+1)+")";
+  if (diff === 0) return '<div class="mut small" style="margin-top:6px">Samme dato som '+when+'.</div>';
+  const up = diff > 0;
+  return '<div class="small" style="margin-top:6px;font-weight:600;color:'+(up ? "#4ade80" : "#f59e0b")+'">'+(up ? "▲ " : "▼ ")+Math.abs(diff)+(Math.abs(diff) === 1 ? " dag " : " dage ")+(up ? "hurtigere" : "langsommere")+' end '+when+'</div>';
 }
 function goalCard(){
   const g = goalInfo(); if (!g) return "";
@@ -846,8 +858,8 @@ function goalCard(){
   if (g.done) return '<button class="card" data-act="tab" data-tab="strategi" style="width:100%;border:0;text-align:left"><div class="mut small">Mål</div><div class="stat" style="font-size:22px">Målvægt nået</div><div class="mut small" style="margin-top:4px">Trend '+f1(g.tr)+' kg. Mål '+f1(g.G)+' kg.</div>'+bar+'</button>';
   let big, sub = "";
   if (g.act && g.act.ok){
-    big = g.act.date ? g.act.date : "Mere end 3 år";
-    sub = "Estimat ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).";
+    big = g.act.date ? g.act.date+'<div style="font-size:16px;font-weight:600;color:var(--acc);margin-top:2px">'+(g.act.days === 1 ? "1 dag" : g.act.days.toLocaleString("da-DK")+" dage")+" tilbage</div>" : "Mere end 3 år";
+    sub = etaCompare(g) + "<div style=\"margin-top:6px\">Estimat ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).</div>";
   } else if (g.act){
     big = "Ingen dato endnu";
     sub = "Vægttrenden går ikke mod målet lige nu ("+signed(g.act.perWk)+" kg pr. uge de seneste "+(g.act.n/7)+" uger).";
@@ -1006,7 +1018,7 @@ R.strategi = () => {
   + '<div class="card"><h2 style="margin-bottom:10px">Plan</h2>'
   + '<div class="seg" id="pMode"><button data-m="tab">Tab</button><button data-m="hold">Hold</button><button data-m="tag">Tag på</button></div>'
   + '<div id="pRateW">'+fld("pR","Tempo",P.rate,"% pr. uge")+'<div class="mut small" id="pRateHint" style="margin-top:4px"></div></div>'
-  + fld("tG","Målvægt",state.goalKg,"kg")+fld("pPk","Protein",P.ppk,"g pr. kg")+fld("pFat","Fedt",P.fatPct,"% af kcal")
+  + fld("tS","Startvægt",state.startKg || "","kg")+fld("tG","Målvægt",state.goalKg,"kg")+fld("pPk","Protein",P.ppk,"g pr. kg")+fld("pFat","Fedt",P.fatPct,"% af kcal")
   + '<div class="tline"><label for="pDay">Check-in dag</label><select id="pDay" class="chip">'+[1,2,3,4,5,6,0].map(i => '<option value="'+i+'"'+(i === P.day ? " selected" : "")+'>'+cap(WD[i])+'</option>').join("")+'</select></div>'
   + '<div class="mut small" id="pEta" style="margin-top:8px;line-height:1.45">'+esc(etaText())+'</div></div>'
   + '<div class="card"><h2 style="margin-bottom:6px">Daglige mål</h2><div class="mut small" style="margin-bottom:4px">Sættes af check-in. Du kan også rette dem selv.</div>'+fld("tK","Kalorier",T.kcal,"kcal")+fld("tP","Protein",T.p,"g")+fld("tF","Fedt",T.f,"g")+fld("tC","Kulhydrat",T.c,"g")+'<div id="tHint" class="small" style="margin-top:8px"></div></div>'
@@ -1192,12 +1204,12 @@ const A = {
   },
   tsave: () => {
     const v = id => num($(id).value);
-    const k = v("tK"), p = v("tP"), f = v("tF"), c = v("tC"), e = v("tE"), g = v("tG");
+    const k = v("tK"), p = v("tP"), f = v("tF"), c = v("tC"), e = v("tE"), g = v("tG"), sk = v("tS");
     const r = v("pR"), pk = v("pPk"), fp = v("pFat"), mode = $("v-strategi")._mode();
     if (![k, p, f, c, e].every(x => x >= 0) || !(k > 0)){ toast("Tjek tallene – et felt er tomt eller forkert.", null, true); return; }
     if (mode !== "hold" && !(r > 0 && r <= 1.5)){ toast("Tempo skal være mellem 0,1 og 1,5 % pr. uge.", null, true); return; }
     if (!(pk > 0 && pk <= 3.5) || !(fp >= 10 && fp <= 60)){ toast("Tjek protein (g pr. kg) og fedt (%).", null, true); return; }
-    state.targets = {kcal: k, p, f, c}; state.expenditure = e; if (g > 0) state.goalKg = g;
+    state.targets = {kcal: k, p, f, c}; state.expenditure = e; if (g > 0) state.goalKg = g; if (sk > 0) state.startKg = sk;
     state.plan = Object.assign({}, state.plan, {mode, rate: mode === "hold" ? state.plan.rate : r, ppk: pk, fatPct: fp, day: +$("pDay").value});
     save(); render(); toast("Gemt.");
   },
