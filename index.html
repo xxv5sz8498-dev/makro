@@ -36,7 +36,7 @@ h2{font-size:17px;font-weight:600;margin:0}
 .chip{background:var(--card);color:var(--acc);border:1px solid #3a3a3a;border-radius:999px;padding:8px 14px;font-weight:600;min-height:40px;-webkit-appearance:none;appearance:none}
 /* nav */
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(22,22,22,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:6px 6px calc(env(safe-area-inset-bottom) + 4px)}
-#nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;min-height:50px;font-size:11px;font-weight:500;color:var(--mut);padding:4px 0}
+#nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:50px;min-height:50px;font-size:11px;font-weight:500;color:var(--mut);padding:4px 0}
 #nav button.on{color:var(--acc)}
 #nav button.plus{background:var(--acc);color:#121212;min-width:52px;width:52px;height:52px;border-radius:26px;justify-content:center}
 #nav svg{width:24px;height:24px}
@@ -154,12 +154,33 @@ svg.ch{width:100%;height:auto;display:block}
 #toast.on{display:flex}
 #toast.err{background:var(--bad)}
 #toast button{background:none;border:0;color:#6d28d9;font-weight:700;min-height:36px;padding:0 6px}
+/* træning */
+.trow{display:grid;grid-template-columns:28px 1fr 1fr 52px;gap:8px;align-items:center;margin-top:8px}
+.trow.th{font-size:12px;color:var(--mut);margin-top:12px}
+.trow input{background:var(--card2);border:1px solid transparent;border-radius:12px;color:var(--txt);font-size:18px;font-weight:600;text-align:center;min-height:48px;min-width:0;width:100%}
+.trow button{background:var(--card2);border:0;border-radius:12px;min-height:48px;font-size:20px;color:var(--mut)}
+.trow.ok button{background:var(--good);color:#121212}
+.trow.ok input{color:var(--mut)}
+.tmore{background:none;border:0;font-size:24px;width:44px;height:44px;color:var(--mut);flex:none}
+.tsug{margin:6px 0 2px;line-height:1.4}.tsug.op{color:var(--good)}.tsug.ned{color:var(--fat)}
+.lnk.m.warn{color:var(--fat)}
+.wkb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px;align-items:end;text-align:center}
+.wkb div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:112px;gap:4px;font-size:12px}
+.wkb i{display:block;width:100%;max-width:26px;background:var(--acc);border-radius:5px 5px 0 0;min-height:2px}
+.wkb small{color:var(--mut);font-size:10px}
+#rest{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:20;max-width:528px;margin:0 auto;background:#33294f;border-radius:14px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:8px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#rest.on{display:flex}#rest.on~#toast{bottom:calc(env(safe-area-inset-bottom) + 142px)}#rest.go{background:var(--good);color:#121212}
+#rest span{flex:1;font-variant-numeric:tabular-nums}
+#rest button{background:rgba(255,255,255,.14);border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
 </style>
 </head>
 <body>
 <section class="view" id="v-overblik"></section>
 <section class="view" id="v-madlog"></section>
 <section class="view" id="v-tilfoej"></section>
+<section class="view" id="v-traening"></section>
+<section class="view" id="v-workout"></section>
+<section class="view" id="v-fremgang"></section>
 <section class="view" id="v-strategi"></section>
 <section class="view" id="v-mere"></section>
 <section class="view" id="v-vaegt"></section>
@@ -172,11 +193,13 @@ svg.ch{width:100%;height:auto;display:block}
   <button data-act="tab" data-tab="overblik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Overblik</button>
   <button data-act="tab" data-tab="madlog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Madlog</button>
   <button class="plus" data-act="plus" aria-label="Tilføj mad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-act="tab" data-tab="traening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11"/></svg>Træning</button>
   <button data-act="tab" data-tab="strategi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h13l-3 4 3 4H5"/></svg>Strategi</button>
   <button data-act="tab" data-tab="mere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mere</button>
 </nav>
 
 <div id="sheet"><div class="bgd" data-act="close"></div><div id="sheetPanel" role="dialog" aria-modal="true"></div></div>
+<div id="rest"><span id="restT"></span><button data-act="trest" data-n="30">+30 s</button><button data-act="trest" data-n="0">Skip</button></div>
 <div id="toast" role="status"></div>
 <input type="file" id="fileJson" hidden>
 <input type="file" id="fileCsv" accept=".csv,.txt,text/csv,text/plain" hidden>
@@ -186,9 +209,60 @@ svg.ch{width:100%;height:auto;display:block}
 let expCache = null;
 const KEY = "makro.v1", UIKEY = "makro.ui", SHORTCUT = "Send vægt";
 const MEALS = ["Morgenmad", "Frokost", "Aftensmad", "Snacks"];
-const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, startKg: 107, etaLog: {}, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: []};
+const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, startKg: 107, etaLog: {}, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: [], train: {}, waist: []};
 const CLAUDE_PROMPT = "Vurdér kalorier og makroer for maden (billede eller beskrivelse). Svar KUN med én linje pr. ret i dette format og ingen anden tekst:\nCLAUDE|<Morgenmad/Frokost/Aftensmad/Snacks>|<navn>|<mængde, fx 350 g>|<kcal> kcal|P<protein i g>|K<kulhydrat i g>|F<fedt i g>";
 
+/* ---------- TRÆNING ---------- */
+// sh: 0 = skulderen er stort set ikke med, 1 = mildt med, 2 = tydeligt med (derfor kun maskine/kabel)
+const TYPE = {m: "Maskine", k: "Kabel", h: "Håndvægte", s: "Stang", b: "Kropsvægt"};
+const EX = {
+  brystpres: {n: "Brystpres i maskine", g: "bryst", t: "m", sh: 2, inc: 2.5, rest: 120, tip: "Sædet så højt, at håndtagene er ud for midten af brystet. Albuerne ca. 45 grader fra kroppen. Stop, før albuerne kommer bag kroppen."},
+  skraapres: {n: "Skrå brystpres i maskine", g: "bryst", t: "m", sh: 2, inc: 2.5, rest: 120, tip: "Skuldrene ned og tilbage mod ryglænet hele vejen. Gå kun så dybt, som skulderen er smertefri."},
+  butterfly: {n: "Butterfly i maskine", g: "bryst", t: "m", sh: 2, inc: 2.5, rest: 90, tip: "Stil armene, så de ikke kan komme langt bag kroppen. Rolig bevægelse, let bøjede albuer."},
+  nedtraek: {n: "Nedtræk, neutralt greb", g: "ryglodret", t: "k", sh: 1, inc: 2.5, rest: 120, tip: "Håndfladerne mod hinanden. Træk ned til øverste del af brystet, aldrig bag nakken."},
+  nedtrakmaskine: {n: "Nedtræk i maskine", g: "ryglodret", t: "m", sh: 1, inc: 2.5, rest: 120, tip: "Skuldrene ned først, træk derefter albuerne mod hofterne."},
+  pullover: {n: "Kabel-pulldown med strakte arme", g: "ryglodret", t: "k", sh: 1, inc: 2.5, rest: 90, tip: "Let bøjede albuer. Før stangen fra øjenhøjde ned til lårene."},
+  romaskine: {n: "Roning i maskine med brystpude", g: "rygvandret", t: "m", sh: 1, inc: 2.5, rest: 120, tip: "Brystet mod puden. Træk albuerne bagud, og klem skulderbladene sammen."},
+  kabelroning: {n: "Siddende kabelroning", g: "rygvandret", t: "k", sh: 1, inc: 2.5, rest: 120, tip: "Ret ryg. Træk håndtaget mod maven uden at læne dig bagud."},
+  omvendtfly: {n: "Omvendt butterfly i maskine", g: "skulderbag", t: "m", sh: 1, inc: 2.5, rest: 75, tip: "Let vægt og rolig bevægelse. Stop, når armene er ud for kroppen."},
+  facepull: {n: "Face pull i kabel", g: "skulderbag", t: "k", sh: 1, inc: 2.5, rest: 75, tip: "Reb i ansigtshøjde. Træk mod ansigtet med albuerne lidt under skulderhøjde. Let vægt."},
+  sidehaevmaskine: {n: "Sidehævning i maskine", g: "skulderside", t: "m", sh: 2, inc: 2.5, rest: 75, tip: "Kun til lige under skulderhøjde. Spring den over, hvis det gør ondt."},
+  curlmaskine: {n: "Biceps-curl i maskine", g: "biceps", t: "m", sh: 0, inc: 2.5, rest: 75, tip: "Overarmene bliver på puden. Sænk langsomt."},
+  curlkabel: {n: "Biceps-curl i kabel", g: "biceps", t: "k", sh: 0, inc: 2.5, rest: 75, tip: "Albuerne tæt ved siden. Ingen sving med kroppen."},
+  curlhaand: {n: "Hammer-curl med håndvægte", g: "biceps", t: "h", sh: 0, inc: 2, rest: 75, tip: "Tommelfingrene opad, albuerne tæt ved siden."},
+  tricepskabel: {n: "Triceps-pushdown i kabel", g: "triceps", t: "k", sh: 0, inc: 2.5, rest: 75, tip: "Albuerne låst ved siden af kroppen. Stræk helt ud."},
+  tricepsmaskine: {n: "Triceps-pres i maskine", g: "triceps", t: "m", sh: 1, inc: 2.5, rest: 75, tip: "Skuldrene nede. Stop, før albuerne kommer langt bag kroppen."},
+  benpres: {n: "Benpres", g: "knae", t: "m", sh: 0, inc: 5, rest: 150, tip: "Fødderne i skulderbredde. Så dybt du kan, uden at lænden slipper puden."},
+  hacksquat: {n: "Hack squat i maskine", g: "knae", t: "m", sh: 0, inc: 5, rest: 150, tip: "Hele foden i pladen. Lad puderne hvile let på skuldrene. Generer det skulderen, så brug benpres."},
+  goblet: {n: "Goblet squat med håndvægt", g: "knae", t: "h", sh: 1, inc: 2, rest: 120, tip: "Hold vægten tæt mod brystet. Sæt dig ned mellem hælene."},
+  splitsquat: {n: "Split squat med håndvægte", g: "etben", t: "h", sh: 0, inc: 2, rest: 90, tip: "Langt skridt, lodret ned. Skriv gentagelser pr. ben."},
+  benpresetben: {n: "Benpres med ét ben", g: "etben", t: "m", sh: 0, inc: 5, rest: 90, tip: "Start let. Skriv gentagelser pr. ben."},
+  rdl: {n: "Rumænsk dødløft med håndvægte", g: "hofte", t: "h", sh: 1, inc: 2, rest: 120, tip: "Skub hoften bagud med ret ryg. Armene hænger bare. Stop, når det strammer bag på låret."},
+  hipthrust: {n: "Hip thrust i maskine", g: "hofte", t: "m", sh: 0, inc: 5, rest: 120, tip: "Hagen ned, klem ballerne sammen i toppen, og hold et øjeblik."},
+  rygstraek: {n: "Rygstræk på skråbænk", g: "hofte", t: "b", sh: 0, inc: 2.5, rest: 90, tip: "Bevægelsen kommer fra hoften. Stop, når kroppen er lige. Skriv 0 kg uden ekstra vægt."},
+  benstraek: {n: "Benstræk i maskine", g: "forlaar", t: "m", sh: 0, inc: 2.5, rest: 90, tip: "Stræk helt ud, og sænk langsomt."},
+  legcurlsid: {n: "Leg curl, siddende", g: "baglaar", t: "m", sh: 0, inc: 2.5, rest: 90, tip: "Lårene presset mod sædet. Sænk langsomt."},
+  legcurllig: {n: "Leg curl, liggende", g: "baglaar", t: "m", sh: 0, inc: 2.5, rest: 90, tip: "Hofterne bliver i bænken hele vejen."},
+  laegmaskine: {n: "Lægpres i maskine", g: "laeg", t: "m", sh: 0, inc: 5, rest: 60, tip: "Helt ned i stræk, helt op på tæerne, hold et øjeblik."},
+  laegbenpres: {n: "Lægpres i benpres", g: "laeg", t: "m", sh: 0, inc: 5, rest: 60, tip: "Forfoden på pladens kant, næsten strakte ben. Brug sikkerhedsstoppet."},
+  mavemaskine: {n: "Mavemaskine", g: "mave", t: "m", sh: 0, inc: 2.5, rest: 60, tip: "Rul ribbenene mod hofterne. Træk ikke med armene."},
+  kabelcrunch: {n: "Kabel-crunch", g: "mave", t: "k", sh: 0, inc: 2.5, rest: 60, tip: "Hoften står stille. Bøj i maven, ikke i armene."},
+  benloeft: {n: "Liggende benløft", g: "mave", t: "b", sh: 0, inc: 0, rest: 60, tip: "Lænden bliver i underlaget. Skriv 0 kg."}
+};
+const GRP = {bryst: "Bryst", ryglodret: "Ryg (nedtræk)", rygvandret: "Ryg (roning)", skulderbag: "Bagskulder", skulderside: "Sideskulder", biceps: "Biceps", triceps: "Triceps", knae: "Lår og baller", etben: "Ét ben ad gangen", hofte: "Hofte og baglår", forlaar: "Forlår", baglaar: "Baglår", laeg: "Læg", mave: "Mave"};
+const PROG = {
+  ou: {n: "Overkrop / underkrop", s: "3-4 dage om ugen. Anbefalet til dig.", d: [
+    {n: "Overkrop A", ex: [["brystpres",3,8,12],["romaskine",3,8,12],["nedtraek",3,8,12],["omvendtfly",3,12,15],["tricepskabel",2,10,15],["curlkabel",2,10,15]]},
+    {n: "Underkrop A", ex: [["benpres",3,8,12],["rdl",3,8,12],["benstraek",3,10,15],["legcurlsid",3,10,15],["laegmaskine",3,10,15],["mavemaskine",2,10,15]]},
+    {n: "Overkrop B", ex: [["nedtrakmaskine",3,8,12],["skraapres",3,8,12],["kabelroning",3,8,12],["facepull",3,12,15],["curlhaand",2,10,15],["tricepskabel",2,10,15]]},
+    {n: "Underkrop B", ex: [["hacksquat",3,8,12],["hipthrust",3,8,12],["splitsquat",2,8,12],["legcurllig",3,10,15],["laegmaskine",3,10,15],["kabelcrunch",2,10,15]]}
+  ]},
+  hk: {n: "Hel krop", s: "2-3 dage om ugen. God i travle uger.", d: [
+    {n: "Hel krop A", ex: [["benpres",3,8,12],["brystpres",3,8,12],["romaskine",3,8,12],["legcurlsid",3,10,15],["omvendtfly",2,12,15],["mavemaskine",2,10,15]]},
+    {n: "Hel krop B", ex: [["rdl",3,8,12],["nedtraek",3,8,12],["skraapres",3,8,12],["benstraek",3,10,15],["curlkabel",2,10,15],["tricepskabel",2,10,15]]}
+  ]}
+};
+const TDEF = {prog: "ou", next: {ou: 0, hk: 0}, swaps: {}, inc: {}, own: [], sessions: [], cur: null, protAsk: true};
 /* ---------- lager ---------- */
 function fresh(s){
   const o = JSON.parse(JSON.stringify(DEF));
@@ -202,6 +276,12 @@ function fresh(s){
   if (!o.hist || typeof o.hist !== "object" || Array.isArray(o.hist)) o.hist = {};
   if (!Array.isArray(o.checkins)) o.checkins = [];
   o.plan = Object.assign({}, DEF.plan, s.plan || {});
+  o.train = Object.assign(JSON.parse(JSON.stringify(TDEF)), s.train && typeof s.train === "object" ? s.train : {});
+  o.train.next = Object.assign({}, TDEF.next, o.train.next || {});
+  for (const k of ["swaps","inc"]) if (!o.train[k] || typeof o.train[k] !== "object") o.train[k] = {};
+  for (const k of ["own","sessions"]) if (!Array.isArray(o.train[k])) o.train[k] = [];
+  if (!PROG[o.train.prog]) o.train.prog = "ou";
+  if (!Array.isArray(o.waist)) o.waist = [];
   o.v = 2;
   return o;
 }
@@ -259,8 +339,8 @@ const I = {
 let ui = {tab: "overblik", sub: null, day: today(), meal: defMeal(), q: "", lastToday: today()};
 try {
   const u = JSON.parse(localStorage.getItem(UIKEY) || "{}");
-  if (["overblik","madlog","tilfoej","strategi","mere"].includes(u.tab)) ui.tab = u.tab;
-  if (["vaegt","foods","recipes","backup"].includes(u.sub)) ui.sub = u.sub;
+  if (["overblik","madlog","tilfoej","traening","strategi","mere"].includes(u.tab)) ui.tab = u.tab;
+  if (["vaegt","foods","recipes","backup","workout","fremgang"].includes(u.sub)) ui.sub = u.sub;
 } catch(e){}
 function saveUi(){ try { localStorage.setItem(UIKEY, JSON.stringify({tab: ui.tab, sub: ui.sub})); } catch(e){} }
 function go(tab, sub){ if (tab) ui.tab = tab; ui.sub = sub || null; saveUi(); render(); window.scrollTo(0, 0); }
@@ -852,6 +932,10 @@ function etaCompare(g){
   const up = diff > 0;
   return '<div class="small" style="margin-top:6px;font-weight:600;color:'+(up ? "#4ade80" : "#f59e0b")+'">'+(up ? "▲ " : "▼ ")+Math.abs(diff)+(Math.abs(diff) === 1 ? " dag " : " dage ")+(up ? "hurtigere" : "langsommere")+' end '+when+'</div>';
 }
+function waterNote(){
+  const f = state.train.sessions[0]; if (!f || dayNum(today()) - dayNum(f.d) > 28) return "";
+  return '<div style="margin-top:6px">Ny træning kan binde væske de første uger, så datoen kan rykke sig, uden at det er fedt.</div>';
+}
 function goalCard(){
   const g = goalInfo(); if (!g) return "";
   const bar = g.prog === null ? "" : '<div class="bt" style="margin-top:10px"><div style="width:'+(g.prog*100).toFixed(1)+'%;background:var(--acc)"></div></div>';
@@ -859,10 +943,10 @@ function goalCard(){
   let big, sub = "";
   if (g.act && g.act.ok){
     big = g.act.date ? g.act.date+'<div style="font-size:16px;font-weight:600;color:var(--acc);margin-top:2px">'+(g.act.days === 1 ? "1 dag" : g.act.days.toLocaleString("da-DK")+" dage")+" tilbage</div>" : "Mere end 3 år";
-    sub = etaCompare(g) + "<div style=\"margin-top:6px\">Estimat ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).</div>";
+    sub = etaCompare(g) + "<div style=\"margin-top:6px\">Estimat ud fra dit tempo de seneste "+(g.act.n/7)+" uger ("+signed(g.act.perWk)+" kg pr. uge).</div>" + waterNote();
   } else if (g.act){
     big = "Ingen dato endnu";
-    sub = "Vægttrenden går ikke mod målet lige nu ("+signed(g.act.perWk)+" kg pr. uge de seneste "+(g.act.n/7)+" uger).";
+    sub = "Vægttrenden går ikke mod målet lige nu ("+signed(g.act.perWk)+" kg pr. uge de seneste "+(g.act.n/7)+" uger)."+waterNote();
   } else {
     big = "Ingen dato endnu";
     sub = "Der skal være mindst 14 dages vægt, før jeg kan sige noget.";
@@ -909,6 +993,213 @@ function importHistory(o){
   return {days, ws, fds};
 }
 
+const TR = () => state.train;
+const exInfo = id => EX[id] || TR().own.find(x => x.id === id) || {n: "Ukendt øvelse", g: "", t: "m", sh: 0, inc: 2.5, rest: 90, tip: ""};
+const exInc = id => TR().inc[id] || exInfo(id).inc || 2.5;
+const e1 = (kg, r) => r > 0 ? kg*(1 + r/30) : 0;
+const kgT = x => fa(x);
+const roundTo = (x, st) => Math.max(0, Math.round(x/st)*st);
+const exHist = (id, n) => { const out = [], S = TR().sessions; for (let i = S.length-1; i >= 0 && out.length < (n || 1e9); i--){ const e = S[i].ex.find(x => x.id === id && x.s.length); if (e) out.push({d: S[i].d, e}); } return out; };
+const best1 = e => Math.max(...e.s.map(x => e1(x[0], x[1])));
+const bestR = e => Math.max(...e.s.map(x => x[1]));
+const isBw = e => e.s.every(x => !(x[0] > 0));
+const setsTxt = s => { const one = s.every(x => x[0] === s[0][0]); return one ? (s[0][0] > 0 ? kgT(s[0][0])+" kg × " : "")+s.map(x => x[1]).join(", ")+(s[0][0] > 0 ? "" : " gentagelser") : s.map(x => kgT(x[0])+"×"+x[1]).join(", "); };
+
+// Dobbelt progression: først flere gentagelser, så mere vægt.
+function suggest(id, n, lo, hi){
+  const H = exHist(id, 2), st = exInc(id);
+  if (!H.length) return {k: "ny", kg: null, r: null, t: "Første gang: vælg en vægt, du kan tage "+lo+"-"+hi+" gange med ca. 2 gentagelser i overskud."};
+  const e = H[0].e, top = Math.max(...e.s.map(x => x[0])), rs = e.s.map(x => x[1]);
+  const down = why => { const kg = Math.min(roundTo(top*0.9, st), Math.max(0, top - st)); return {k: "ned", kg, r: null, lo, t: "Gå ned til "+kgT(kg)+" kg. "+why}; };
+  if (top > 0 && e.pain) return down("Skulderen gjorde ondt sidst. Byt øvelsen, hvis det stadig gør ondt.");
+  const gap = dayNum(today()) - dayNum(H[0].d);
+  if (top > 0 && gap > 21) return down("Det er "+gap+" dage siden sidst.");
+  const all = e.s.length >= n && e.s.every(x => x[0] === top && x[1] >= hi);
+  if (all && top > 0) return {k: "op", kg: top + st, r: null, lo, t: "Op til "+kgT(top + st)+" kg. Du nåede "+hi+" i alle sæt sidst."};
+  if (all) return {k: "op", kg: 0, r: rs, t: "Du nåede toppen. Tag flere gentagelser, eller gør øvelsen sværere."};
+  const low = x => x.s.reduce((a, b) => a + b[1], 0)/x.s.length < lo;
+  if (top > 0 && H[1] && low(e) && low(H[1].e) && Math.max(...H[1].e.s.map(x => x[0])) <= top) return down("Du lå under "+lo+" gentagelser to gange i træk.");
+  return {k: "samme", kg: top, r: rs, t: (top > 0 ? "Bliv på "+kgT(top)+" kg" : "Samme som sidst")+", og prøv at få én gentagelse mere end sidst."};
+}
+function buildEx(id, n, lo, hi, key){
+  const q = suggest(id, n, lo, hi), rows = [];
+  for (let i = 0; i < n; i++) rows.push({kg: q.kg, r: q.r ? (q.r[i] || q.r[q.r.length-1]) : lo, ok: false});
+  return {id, n, lo, hi, key, tip: q.t, k: q.k, rows, pain: false};
+}
+const dayEx = (p, i) => PROG[p].d[i].ex.map((x, j) => { const key = p+":"+i+":"+j; return [TR().swaps[key] || x[0], x[1], x[2], x[3], key]; });
+function weekStart(k){ const d = pdk(k); return addD(k, -((d.getDay() + 6) % 7)); }
+const weekCount = () => { const w = weekStart(today()); return TR().sessions.filter(s => s.d >= w).length; };
+function strength(days){
+  const from = addD(today(), -days), by = {};
+  for (const s of TR().sessions) if (s.d >= from) for (const e of s.ex) if (e.s.length && !isBw(e)) (by[e.id] = by[e.id] || []).push({d: s.d, v: best1(e)});
+  const ch = Object.values(by).filter(a => a.length > 1 && dayNum(a[a.length-1].d) - dayNum(a[0].d) >= 7).map(a => a[a.length-1].v/a[0].v*100 - 100);
+  return ch.length >= 3 ? {pct: ch.reduce((a, b) => a + b, 0)/ch.length, n: ch.length} : null;
+}
+const pctT = x => (Math.abs(x) < 0.5 ? "0" : (x > 0 ? "+" : "−")+Math.round(Math.abs(x)))+" %";
+function insight(){
+  const q = strength(28), s = dailySeries(), w = s.length ? trendChange(s, 28) : null;
+  if (!q || w === null) return {t: "Sammenhængen mellem vægt og styrke vises, når du har trænet mindst 3 af de samme øvelser to gange med en uge imellem.", c: ""};
+  const a = "Seneste 4 uger: vægt "+signed(w)+" kg, styrke "+pctT(q.pct)+". ";
+  if (q.pct < -5) return {t: a+"Styrken falder. Tjek søvn og protein, og overvej et langsommere tempo i Strategi.", c: "warn"};
+  if (w < -0.3) return {t: a+"Du taber dig, mens styrken holder. Det er et godt tegn på, at du beholder musklerne.", c: "good"};
+  if (q.pct > 2) return {t: a+"Vægten står næsten stille, men du bliver stærkere. Se på taljemålet, før du ændrer noget.", c: ""};
+  return {t: a+"Der sker ikke så meget lige nu. Kig på dit check-in i Strategi.", c: ""};
+}
+
+function trainCard(){
+  const T = TR(), wc = weekCount();
+  if (T.cur) return '<button class="card" data-act="tresume" style="width:100%;border:0;text-align:left"><div class="mut small">Træning i gang</div><div class="stat" style="font-size:20px">'+esc(T.cur.name)+'</div><div class="small" style="color:var(--acc);margin-top:4px">Fortsæt ›</div></button>';
+  const i = T.next[T.prog] || 0;
+  return '<button class="card" data-act="tab" data-tab="traening" style="width:100%;border:0;text-align:left"><div class="mut small">Næste træning</div><div class="stat" style="font-size:20px">'+PROG[T.prog].d[i].n+'</div><div class="mut small" style="margin-top:4px">'+wc+(wc === 1 ? " træning" : " træninger")+' denne uge</div></button>';
+}
+function protCard(){
+  const s = dailySeries(), last = s[s.length-1];
+  if (!TR().protAsk || !last || state.plan.ppk >= 1.6) return "";
+  return '<div class="card"><div style="font-weight:600">Mere protein, nu hvor du træner?</div><div class="mut small" style="margin-top:4px;line-height:1.45">Dit mål er '+int(state.targets.p)+' g. Ca. 1,6 g pr. kg passer bedre til styrketræning i underskud, altså '+int(1.6*last.tr)+' g. Kalorierne er de samme, kulhydrat går ned.</div><div class="row2"><button class="btn pri" data-act="tprot">Brug '+int(1.6*last.tr)+' g</button><button class="btn" data-act="tprotno">Nej tak</button></div></div>';
+}
+R.traening = () => {
+  const T = TR(), P = PROG[T.prog], nx = T.next[T.prog] || 0, wc = weekCount();
+  $("v-traening").innerHTML = '<div class="top"><h1>Træning</h1><span class="mut small">'+wc+' denne uge</span></div>'
+  + (T.cur ? '<div class="card"><div class="mut small">Træning i gang</div><div class="stat">'+esc(T.cur.name)+'</div><div style="margin-top:12px"><button class="btn pri" data-act="tresume">Fortsæt</button></div></div>'
+    : '<div class="card"><div class="mut small">Næste træning</div><div class="stat">'+P.d[nx].n+'</div><div class="mut small" style="margin-top:4px;line-height:1.45">'+dayEx(T.prog, nx).map(x => esc(exInfo(x[0]).n)).join(" · ")+'</div><div style="margin-top:12px"><button class="btn pri" data-act="tstart" data-i="'+nx+'">Start træning</button></div></div>')
+  + protCard()
+  + '<h2 class="h2s">'+P.n+'</h2><div class="card menu" style="margin-top:0;padding:4px 18px">'+P.d.map((d, i) => '<button data-act="tday" data-i="'+i+'"><span>'+d.n+(i === nx ? '<span class="tag">Næste</span>' : "")+'</span><span class="mut">'+d.ex.length+' øvelser ›</span></button>').join("")+'</div>'
+  + '<div class="mut small" style="margin:8px 4px 0;line-height:1.45">Tag dem i rækkefølge, uanset ugedag. Så går det op med både 3 og 4 dage. <button class="lnk" data-act="tprog" style="padding:0;font-size:13px;min-height:32px">Skift program</button></div>'
+  + '<div class="card menu" style="padding:4px 18px"><button data-act="sub" data-sub="fremgang"><span>Fremgang og taljemål</span><span class="mut">›</span></button></div>'
+  + '<h2 class="h2s">Seneste træninger</h2><div class="card" style="padding:4px 18px;margin-top:0">'+(T.sessions.length ? T.sessions.slice(-10).reverse().map(s => '<button class="item" data-act="tsess" data-id="'+s.id+'"><div><div class="nm">'+esc(s.name)+'</div><div class="sb">'+cap(longDate(s.d))+'</div></div><div class="kc">'+s.ex.reduce((a, e) => a + e.s.length, 0)+' sæt'+(s.min ? " · "+s.min+" min" : "")+'</div></button>').join("") : '<div class="empty">Ingen træninger endnu.</div>')+'</div>';
+};
+const typeTxt = id => { const x = exInfo(id); return TYPE[x.t]+(x.sh === 2 ? " · belaster skulderen" : x.sh === 1 ? " · mild for skulderen" : ""); };
+function daySheet(i){
+  const T = TR(), D = PROG[T.prog].d[i];
+  openSheet('<h2 style="padding-right:40px">'+D.n+'</h2><div class="card" style="padding:4px 16px">'+dayEx(T.prog, i).map(x => '<div class="wrow"><div><div>'+esc(exInfo(x[0]).n)+'</div><div class="mut small">'+typeTxt(x[0])+'</div></div><span class="mut small" style="white-space:nowrap">'+x[1]+' × '+x[2]+'-'+x[3]+'</span></div>').join("")+'</div>'
+  + '<div style="margin-top:14px">'+(T.cur ? '<div class="note">Afslut den træning, du er i gang med, før du starter en ny.</div>' : '<button class="btn pri" data-act="tstart" data-i="'+i+'">Start '+D.n+'</button>')+'</div>');
+}
+function progSheet(){
+  openSheet('<h2>Vælg program</h2>'+Object.keys(PROG).map(k => '<button class="card" data-act="tsetprog" data-k="'+k+'" style="width:100%;text-align:left;border:1px solid '+(TR().prog === k ? "var(--acc)" : "transparent")+'"><div style="font-weight:600">'+PROG[k].n+'</div><div class="mut small" style="margin-top:4px">'+PROG[k].s+'</div></button>').join(""));
+}
+
+/* aktiv træning */
+R.workout = () => {
+  const c = TR().cur; if (!c){ go("traening"); return; }
+  const tot = c.ex.reduce((a, e) => a + e.rows.length, 0), ok = c.ex.reduce((a, e) => a + e.rows.filter(r => r.ok).length, 0);
+  $("v-workout").innerHTML = '<button class="back" data-act="tab" data-tab="traening">‹ Træning</button><div class="top"><h1>'+esc(c.name)+'</h1><span class="mut small">'+ok+' / '+tot+' sæt</span></div>'
+  + '<div class="mut small" style="line-height:1.45">Varm op 5 min, og tag 1-2 lette sæt af den første øvelse. Stop hvert sæt med 1-2 gentagelser i overskud. Skarp smerte i skulderen: stop, og byt øvelsen.</div>'
+  + c.ex.map((e, i) => {
+      const x = exInfo(e.id), h = exHist(e.id, 1)[0], bw = x.t === "b", all = e.rows.length && e.rows.every(r => r.ok);
+      return '<div class="card tx'+(all ? " fin" : "")+'"><div class="mh"><div style="min-width:0"><div style="font-weight:600;font-size:17px">'+(all ? '<span style="color:var(--good)">✓</span> ' : "")+esc(x.n)+'</div><div class="mut small">'+typeTxt(e.id)+' · '+e.lo+'-'+e.hi+' gent.</div></div><button class="tmore" data-act="tmenu" data-i="'+i+'" aria-label="Valg for '+esc(x.n)+'">⋯</button></div>'
+      + '<div class="small tsug '+e.k+'">'+esc(e.tip)+'</div>'
+      + (h ? '<div class="mut small">Sidst: '+setsTxt(h.e.s)+'</div>' : "")
+      + '<div class="trow th"><span>Sæt</span><span>'+(bw ? "Ekstra kg" : x.t === "h" ? "Kg pr. hånd" : "Kg")+'</span><span>Gentag.</span><span></span></div>'
+      + e.rows.map((r, j) => '<div class="trow'+(r.ok ? " ok" : "")+'"><span class="mut">'+(j+1)+'</span><input inputmode="decimal" data-tw="'+i+':'+j+':kg" value="'+(r.kg == null ? (bw ? "0" : "") : kgT(r.kg))+'" aria-label="Kg, sæt '+(j+1)+'"><input inputmode="numeric" data-tw="'+i+':'+j+':r" value="'+(r.r == null ? "" : r.r)+'" aria-label="Gentagelser, sæt '+(j+1)+'"><button data-act="tok" data-i="'+i+'" data-j="'+j+'" aria-label="Sæt '+(j+1)+' færdigt" aria-pressed="'+r.ok+'">✓</button></div>').join("")
+      + '<div class="mf" style="border:0"><button class="lnk m" data-act="taddset" data-i="'+i+'">+ Sæt</button>'+(e.rows.length > 1 && !e.rows[e.rows.length-1].ok ? '<button class="lnk m" data-act="tdelset" data-i="'+i+'">− Sæt</button>' : "")+(x.sh ? '<button class="lnk m'+(e.pain ? " warn" : "")+'" data-act="tpain" data-i="'+i+'">'+(e.pain ? "Skulder: ondt ✓" : "Skulderen gør ondt")+'</button>' : "")+'</div></div>';
+    }).join("")
+  + '<div style="margin-top:16px"><button class="btn pri" data-act="tfinish">Afslut træning</button></div><button class="btn danger" data-act="tcancel">Slet denne træning</button>';
+};
+document.addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.tw; if (!k || !TR().cur) return;
+  const [i, j, f] = k.split(":"), ex = TR().cur.ex[+i], row = ex && ex.rows[+j]; if (!row) return;
+  const v = num(e.target.value); row[f] = isNaN(v) || v < 0 ? null : f === "r" ? Math.round(v) : v;
+  if (f === "kg") for (let q = +j + 1; q < ex.rows.length; q++) if (!ex.rows[q].ok){ ex.rows[q].kg = row.kg; const el = document.querySelector('[data-tw="'+i+":"+q+':kg"]'); if (el) el.value = row.kg == null ? "" : kgT(row.kg); }
+  save();
+});
+function exMenu(i){
+  const e = TR().cur.ex[i], x = exInfo(e.id);
+  openSheet('<h2 style="padding-right:40px">'+esc(x.n)+'</h2><div class="mut small" style="margin-top:4px">'+(GRP[x.g] || "")+' · '+typeTxt(e.id)+'</div>'+(x.tip ? '<div class="note" style="font-size:15px;color:var(--txt)">'+esc(x.tip)+'</div>' : "")
+  + '<div class="card menu" style="padding:4px 16px"><button data-act="tswap" data-i="'+i+'"><span>Byt øvelse</span><span class="mut">›</span></button><button data-act="tskip" data-i="'+i+'"><span>Spring over i dag</span><span class="mut"></span></button></div>'
+  + '<label class="fld"><span>Vægtspring (kg), så forslagene passer til maskinen</span><input id="tInc" inputmode="decimal" value="'+fa(exInc(e.id))+'"></label><div style="margin-top:12px"><button class="btn" id="tIncOk">Gem vægtspring</button></div>');
+  $("tIncOk").onclick = () => { const v = num($("tInc").value); if (!(v > 0 && v <= 50)){ toast("Skriv et tal mellem 0,5 og 50.", null, true); return; } TR().inc[e.id] = v; save(); closeSheet(); toast("Gemt."); };
+}
+function swapSheet(i){
+  const e = TR().cur.ex[i], g = exInfo(e.id).g; let ever = false;
+  const used = new Set(TR().cur.ex.map(x => x.id));
+  const list = Object.keys(EX).filter(k => EX[k].g === g && !used.has(k)).concat(TR().own.filter(o => o.g === g && !used.has(o.id)).map(o => o.id));
+  openSheet('<h2 style="padding-right:40px">Byt '+esc(exInfo(e.id).n)+'</h2><div class="seg" id="swE"><button data-e="0" class="on">Kun i dag</button><button data-e="1">Også fremover</button></div>'
+  + '<div class="card menu" style="padding:4px 16px">'+(list.length ? list.map(k => '<button data-sw="'+esc(k)+'"><span>'+esc(exInfo(k).n)+'<br><span class="mut small">'+typeTxt(k)+'</span></span><span class="mut">›</span></button>').join("") : '<div class="empty">Ingen andre i listen. Opret din egen herunder.</div>')+'</div>'
+  + '<label class="fld"><span>Eller skriv din egen øvelse</span><input id="swN" autocomplete="off" placeholder="fx navnet på maskinen"></label><div style="margin-top:12px"><button class="btn" id="swOwn">Brug min egen</button></div>');
+  $("swE").querySelectorAll("button").forEach(b => b.onclick = () => { ever = b.dataset.e === "1"; $("swE").querySelectorAll("button").forEach(z => z.classList.toggle("on", z === b)); });
+  const use = id => {
+    if (e.rows.some(r => r.ok) && !confirm("Du har allerede logget sæt på øvelsen. Byt alligevel, så de sæt forsvinder?")) return;
+    TR().cur.ex[i] = buildEx(id, e.n, e.lo, e.hi, e.key);
+    if (ever && e.key) TR().swaps[e.key] = id;
+    save(); closeSheet(); render(); toast("Byttet til "+exInfo(id).n);
+  };
+  $("sheetPanel").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => use(b.dataset.sw));
+  $("swOwn").onclick = () => {
+    const n = $("swN").value.trim(); if (!n){ toast("Skriv et navn.", null, true); return; }
+    let o = TR().own.find(x => x.n.toLowerCase() === n.toLowerCase());
+    if (!o){ const b = exInfo(e.id); o = {id: "own"+uid(), n, g, t: "m", sh: b.sh, inc: b.inc || 2.5, rest: b.rest || 90, tip: ""}; TR().own.push(o); }
+    use(o.id);
+  };
+}
+function finishWorkout(){
+  const T = TR(), c = T.cur;
+  const ex = c.ex.map(e => ({id: e.id, lo: e.lo, hi: e.hi, n: e.n, pain: e.pain, s: e.rows.filter(r => r.ok).map(r => [r.kg || 0, r.r])})).filter(e => e.s.length);
+  if (!ex.length){ toast("Sæt flueben ved mindst ét sæt først.", null, true); return; }
+  const left = c.ex.reduce((a, e) => a + e.rows.filter(r => !r.ok).length, 0);
+  if (left && !confirm(left+(left === 1 ? " sæt er" : " sæt er")+" ikke markeret færdige og gemmes ikke. Afslut?")) return;
+  const pr = ex.filter(e => { const h = exHist(e.id); if (!h.length) return false; return isBw(e) ? h.every(x => isBw(x.e)) && bestR(e) > Math.max(...h.map(x => bestR(x.e))) : best1(e) > Math.max(...h.map(x => best1(x.e))) + 0.01; });
+  const min = Math.round(((c.last || c.t0) - c.t0)/6e4);
+  T.sessions.push({id: c.id, d: c.d, name: c.name, min: min > 0 && min < 300 ? min : null, ex});
+  T.sessions.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  T.next[c.prog] = (c.i + 1) % PROG[c.prog].d.length; T.cur = null; stopRest(); wake(false); save(); go("traening");
+  const up = ex.filter(e => suggest(e.id, e.n, e.lo, e.hi).k === "op");
+  openSheet('<h2 style="padding-right:40px">Godt trænet!</h2><div class="note">'+esc(c.name)+' · '+ex.reduce((a, e) => a + e.s.length, 0)+' sæt'+(min > 0 && min < 300 ? " · "+min+" min" : "")+'</div>'
+  + (pr.length ? '<div class="card"><div style="font-weight:600;color:var(--good)">Ny rekord</div>'+pr.map(e => '<div class="small" style="margin-top:4px">'+esc(exInfo(e.id).n)+": "+setsTxt(e.s)+'</div>').join("")+'</div>' : "")
+  + (up.length ? '<div class="card"><div style="font-weight:600">Mere vægt næste gang</div>'+up.map(e => '<div class="small" style="margin-top:4px">'+esc(exInfo(e.id).n)+": "+esc(suggest(e.id, e.n, e.lo, e.hi).t)+'</div>').join("")+'</div>' : "")
+  + '<div class="note">Næste træning: '+PROG[T.prog].d[T.next[T.prog] || 0].n+'.</div><div style="margin-top:14px"><button class="btn pri" data-act="close">Luk</button></div>');
+}
+function sessSheet(id){
+  const s = TR().sessions.find(x => x.id === id); if (!s) return;
+  openSheet('<h2 style="padding-right:40px">'+esc(s.name)+'</h2><div class="mut small" style="margin-top:4px">'+cap(longDate(s.d))+(s.min ? " · "+s.min+" min" : "")+'</div><div class="card" style="padding:4px 16px">'+s.ex.map(e => '<div class="wrow"><div><div>'+esc(exInfo(e.id).n)+'</div><div class="mut small">'+setsTxt(e.s)+(e.pain ? ' · <span class="warn">ondt i skulderen</span>' : "")+'</div></div></div>').join("")+'</div><button class="btn danger" id="tsDel">Slet træning</button>');
+  $("tsDel").onclick = () => { const S = TR().sessions, i = S.indexOf(s); S.splice(i, 1); save(); closeSheet(); render(); toast("Træning slettet", () => { S.splice(i, 0, s); }); };
+}
+
+/* pausetimer */
+let rest = null, restI = null, actx = null, wl = null;
+function audioOn(){ try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== "running") actx.resume(); } catch(e){} }
+function beep(){ try { [0, .25, .5].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const s = actx.currentTime + t; g.gain.setValueAtTime(.25, s); g.gain.exponentialRampToValueAtTime(.001, s + .18); o.start(s); o.stop(s + .2); }); } catch(e){} }
+function startRest(sec){ rest = {end: Date.now() + sec*1000, done: false}; clearInterval(restI); restI = setInterval(tickRest, 250); tickRest(); }
+function stopRest(){ rest = null; clearInterval(restI); $("rest").className = ""; }
+function tickRest(){
+  if (!rest) return;
+  const l = Math.ceil((rest.end - Date.now())/1000), b = $("rest");
+  if (l <= 0 && !rest.done){ rest.done = true; if (l > -3) beep(); }
+  if (l < -20){ stopRest(); return; }
+  b.className = "on" + (l <= 0 ? " go" : "");
+  $("restT").textContent = l > 0 ? "Pause "+Math.floor(l/60)+":"+pad(l%60) : "Klar til næste sæt";
+}
+async function wake(on){
+  try { if (on){ if (!wl && navigator.wakeLock){ wl = await navigator.wakeLock.request("screen"); wl.addEventListener("release", () => { wl = null; }); } } else if (wl){ const w = wl; wl = null; await w.release(); } } catch(e){ wl = null; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && TR().cur && ui.sub === "workout") wake(true); });
+
+/* fremgang */
+function lineSvg(p, lab){
+  if (p.length < 2) return '<div class="empty">Kurven kommer, når øvelsen er lavet to gange.</div>';
+  const W = 360, H = 190, L = 40, Rr = 12, T = 12, B = 26, vs = p.map(q => q.v); let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (hi - lo < 2){ lo -= 1; hi += 1; } const pv = (hi - lo)*.12; lo = Math.max(0, lo - pv); hi += pv;
+  const x0 = dayNum(p[0].d), x1 = Math.max(dayNum(p[p.length-1].d), x0 + 1), X = d => L + (dayNum(d) - x0)/(x1 - x0)*(W - L - Rr), Y = v => T + (1 - (v - lo)/(hi - lo))*(H - T - B);
+  let g = ""; for (let i = 0; i < 4; i++){ const v = lo + (hi - lo)*i/3; g += '<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#2c2c2c"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" fill="#a3a3a3" font-size="11" text-anchor="end">'+f1(v)+'</text>'; }
+  return '<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(lab)+'">'+g+'<path d="'+p.map((q, i) => (i ? "L" : "M")+X(q.d).toFixed(1)+" "+Y(q.v).toFixed(1)).join(" ")+'" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+p.map(q => '<circle cx="'+X(q.d).toFixed(1)+'" cy="'+Y(q.v).toFixed(1)+'" r="4" fill="#a78bfa"/>').join("")+'<text x="'+L+'" y="'+(H-6)+'" fill="#a3a3a3" font-size="11">'+fd5(p[0].d)+'</text><text x="'+(W-Rr)+'" y="'+(H-6)+'" fill="#a3a3a3" font-size="11" text-anchor="end">'+fd5(p[p.length-1].d)+'</text></svg>';
+}
+R.fremgang = () => {
+  const T = TR(), ins = insight(), w0 = weekStart(today()), wk = [];
+  for (let i = 7; i >= 0; i--){ const a = addD(w0, -7*i), b = addD(a, 7); wk.push({a, n: T.sessions.filter(s => s.d >= a && s.d < b).length}); }
+  const mx = Math.max(4, ...wk.map(x => x.n)), ids = [...new Set(T.sessions.slice().reverse().flatMap(s => s.ex.map(e => e.id)))];
+  const ws = state.waist, wl2 = ws[ws.length-1];
+  $("v-fremgang").innerHTML = '<button class="back" data-act="back">‹ Træning</button><h1>Fremgang</h1>'
+  + '<div class="card"><div style="line-height:1.45;'+(ins.c === "good" ? "color:var(--good)" : ins.c === "warn" ? "color:var(--fat)" : "")+'">'+ins.t+'</div></div>'
+  + '<div class="card"><div style="font-weight:600">Træninger pr. uge</div><div class="wkb" role="img" aria-label="Træninger pr. uge de seneste 8 uger: '+wk.map(x => x.n).join(", ")+'">'+wk.map((x, i) => '<div><span>'+(x.n || "")+'</span><i style="height:'+(x.n/mx*70).toFixed(0)+'px;'+(i === 7 ? "" : "opacity:.55")+'"></i><small>'+fd5(x.a)+'</small></div>').join("")+'</div></div>'
+  + '<h2 class="h2s">Styrke pr. øvelse</h2><div class="card" style="padding:4px 18px;margin-top:0">'+(ids.length ? ids.map(id => { const h = exHist(id), a = h[h.length-1].e, z = h[0].e, bw = isBw(z) || isBw(a), p = !bw && h.length > 1 ? best1(z)/best1(a)*100 - 100 : null; return '<button class="item" data-act="texp" data-id="'+esc(id)+'"><div style="min-width:0"><div class="nm">'+esc(exInfo(id).n)+'</div><div class="sb">Sidst: '+setsTxt(z.s)+'</div></div><div class="kc" style="color:'+(p !== null && p > 0.5 ? "var(--good)" : "var(--mut)")+'">'+(p === null ? h.length+" gang"+(h.length === 1 ? "" : "e") : pctT(p))+' ›</div></button>'; }).join("") : '<div class="empty">Her kommer dine øvelser, når du har trænet.</div>')+'</div>'
+  + '<h2 class="h2s">Taljemål</h2><div class="card" style="margin-top:0"><div class="mut small" style="line-height:1.45">Mål ud for navlen om morgenen, ca. hver 14. dag. Det viser fremgang, når vægten står stille.</div>'
+  + (wl2 ? '<div class="stat" style="margin-top:8px">'+f1(wl2.cm)+' <small>cm'+(ws.length > 1 ? " · "+signed(wl2.cm - ws[0].cm)+" cm siden "+fd5(ws[0].d) : "")+'</small></div>' : "")+(ws.length > 1 ? lineSvg(ws.map(x => ({d: x.d, v: x.cm})), "Taljemål") : "")
+  + '<div class="addw" style="margin-top:12px"><input id="waI" inputmode="decimal" placeholder="fx 98" aria-label="Taljemål i cm"><button class="btn white" data-act="waadd">Gem</button></div>'+(wl2 ? '<button class="lnk m" data-act="wadel">Slet seneste taljemål</button>' : "")+'</div>';
+};
+function exProg(id){
+  const h = exHist(id).reverse(), bw = h.some(x => isBw(x.e)), p = h.map(x => ({d: x.d, v: bw ? bestR(x.e) : best1(x.e)}));
+  openSheet('<h2 style="padding-right:40px">'+esc(exInfo(id).n)+'</h2><div class="note">'+(bw ? "Flest gentagelser i ét sæt." : "Beregnet maks i kg (det, du ca. kan løfte én gang). Det er et skøn ud fra dine sæt, så du kan sammenligne fx 40 kg × 12 med 45 kg × 8.")+'</div><div class="card chartbox">'+lineSvg(p, "Styrke over tid")+'</div><div class="card" style="padding:4px 16px">'+h.slice().reverse().slice(0, 12).map(x => '<div class="wrow"><span class="mut">'+fd5(x.d)+'</span><span>'+setsTxt(x.e.s)+'</span></div>').join("")+'</div>');
+}
+
 /* ---------- OVERBLIK ---------- */
 function bar(lab, v, T, col){
   const pct = Math.min(100, T ? v/T*100 : 0);
@@ -930,6 +1221,7 @@ R.overblik = () => {
   + '<div class="duo"><button class="card" data-act="sub" data-sub="vaegt"><div class="mut small">Vægttrend</div><div class="stat">'+(last ? f1(last.tr) : "–")+' <small>kg</small></div>'+(last ? sparkSvg(s) : "")
   + '<div class="small" style="margin-top:4px;color:'+(ch !== null && ch < 0 ? "var(--good)" : "var(--mut)")+'">'+(ch !== null ? signed(ch)+" kg på 30 dage" : last ? "Mindre end 30 dages data" : "Tryk for at hente vægt")+'</div></button>'
   + '<button class="card" data-act="tab" data-tab="strategi"><div class="mut small">Forbrug</div><div class="stat">'+int(ex.kcal)+' <small>kcal</small></div><div class="small" style="margin-top:14px;line-height:1.4;color:var(--mut)">'+(ex.auto ? (ex.wk != null && Math.round(ex.wk) ? (ex.wk > 0 ? "+" : "−")+int(Math.abs(ex.wk))+" kcal på 7 dage" : "Beregnet ud fra vægt og mad") : "Startgæt. Beregnes, når der er nok data.")+(nextCheckin().due ? '<br><span style="color:var(--acc)">Check-in klar</span>' : "")+'</div></button></div>'
+  + trainCard()
   + goalCard()
   + (needBackup ? '<button class="card" data-act="sub" data-sub="backup" style="width:100%;border:0;text-align:left"><div style="font-weight:600">Husk at tage en backup</div><div class="mut small" style="margin-top:4px">Dine data ligger kun på telefonen. '+(state.lastBackup ? "Sidste backup: "+longDate(state.lastBackup)+"." : "Du har ikke taget en endnu.")+'</div></button>' : "");
 };
@@ -1056,7 +1348,7 @@ R.mere = () => {
   + '<button data-act="sub" data-sub="foods"><span>Egne fødevarer</span><span class="mut">'+state.foods.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="recipes"><span>Opskrifter</span><span class="mut">'+state.recipes.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="backup"><span>Data og backup</span><span class="mut">'+(state.lastBackup ? fd5(state.lastBackup) : "ingen")+' ›</span></button></div>'
-  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 3. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
+  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 4. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
 };
 
 /* ---------- VÆGT ---------- */
@@ -1128,7 +1420,7 @@ function openRecipe(r){
 /* ---------- BACKUP ---------- */
 R.backup = () => {
   $("v-backup").innerHTML = '<button class="back" data-act="back">‹ Tilbage</button><h1>Data og backup</h1>'
-  + '<div class="card"><div style="font-weight:600">Fuld backup</div><div class="mut small" style="margin-top:4px;line-height:1.45">Gemmer alt: mad, fødevarer, opskrifter, vægt og mål i én fil. Vælg „Gem i Filer“ og læg den i iCloud Drive.<br>Sidste backup: '+(state.lastBackup ? longDate(state.lastBackup) : "ingen")+'.</div>'
+  + '<div class="card"><div style="font-weight:600">Fuld backup</div><div class="mut small" style="margin-top:4px;line-height:1.45">Gemmer alt: mad, fødevarer, opskrifter, vægt, træning og mål i én fil. Vælg „Gem i Filer“ og læg den i iCloud Drive.<br>Sidste backup: '+(state.lastBackup ? longDate(state.lastBackup) : "ingen")+'.</div>'
   + '<div class="row2"><button class="btn pri" data-act="bexport">Tag backup</button><button class="btn" data-act="bimport">Gendan backup</button></div></div>'
   + '<div class="card"><div style="font-weight:600">Historik fra MacroFactor</div><div class="mut small" style="margin-top:4px;line-height:1.45">'+(Object.keys(state.hist).length ? Object.keys(state.hist).length+" dage er importeret." : "Vælg filen makro-macrofactor.json, som Claude har lavet til dig.")+'</div>'
   + '<div style="margin-top:12px"><button class="btn" data-act="bimport">Importér fil</button></div></div>'
@@ -1209,10 +1501,49 @@ const A = {
     if (![k, p, f, c, e].every(x => x >= 0) || !(k > 0)){ toast("Tjek tallene – et felt er tomt eller forkert.", null, true); return; }
     if (mode !== "hold" && !(r > 0 && r <= 1.5)){ toast("Tempo skal være mellem 0,1 og 1,5 % pr. uge.", null, true); return; }
     if (!(pk > 0 && pk <= 3.5) || !(fp >= 10 && fp <= 60)){ toast("Tjek protein (g pr. kg) og fedt (%).", null, true); return; }
-    state.targets = {kcal: k, p, f, c}; state.expenditure = e; if (g > 0) state.goalKg = g; if (sk > 0) state.startKg = sk;
+    state.targets = {kcal: k, p, f, c}; state.expenditure = e; if (g > 0){ if (g !== state.goalKg) state.etaLog = {}; state.goalKg = g; } if (sk > 0) state.startKg = sk;
     state.plan = Object.assign({}, state.plan, {mode, rate: mode === "hold" ? state.plan.rate : r, ppk: pk, fatPct: fp, day: +$("pDay").value});
     save(); render(); toast("Gemt.");
   },
+  tstart: b => {
+    const T = TR(), i = +b.dataset.i; if (T.cur) return;
+    T.cur = {id: uid(), d: today(), t0: Date.now(), last: null, prog: T.prog, i, name: PROG[T.prog].d[i].n, ex: dayEx(T.prog, i).map(x => buildEx(...x))};
+    save(); audioOn(); wake(true); closeSheet(); go("traening", "workout");
+  },
+  tresume: () => { audioOn(); wake(true); go("traening", "workout"); },
+  tday: b => daySheet(+b.dataset.i),
+  tprog: () => progSheet(),
+  tsetprog: b => { TR().prog = b.dataset.k; save(); closeSheet(); render(); },
+  tok: b => {
+    const c = TR().cur, e = c.ex[+b.dataset.i], row = e.rows[+b.dataset.j];
+    if (row.ok){ row.ok = false; save(); render(); return; }
+    if (row.kg == null && exInfo(e.id).t === "b") row.kg = 0;
+    if (row.kg == null || (row.kg === 0 && exInfo(e.id).t !== "b")){ toast("Skriv hvor mange kg først.", null, true); return; }
+    if (!(row.r > 0)){ toast("Skriv antal gentagelser.", null, true); return; }
+    row.ok = true; c.last = Date.now(); save(); audioOn(); render();
+    if (c.ex.some(x => x.rows.some(q => !q.ok))) startRest(exInfo(e.id).rest || 90); else stopRest();
+  },
+  trest: b => { const n = +b.dataset.n; if (!n || !rest) stopRest(); else { startRest(Math.max(0, (rest.end - Date.now())/1000) + n); } },
+  taddset: b => { const e = TR().cur.ex[+b.dataset.i], l = e.rows[e.rows.length-1]; e.rows.push({kg: l ? l.kg : null, r: l ? l.r : e.lo, ok: false}); save(); render(); },
+  tdelset: b => { TR().cur.ex[+b.dataset.i].rows.pop(); save(); render(); },
+  tpain: b => { const e = TR().cur.ex[+b.dataset.i]; e.pain = !e.pain; save(); render(); if (e.pain) toast("Noteret. Byt øvelsen under ⋯, hvis det gør ondt nu."); },
+  tmenu: b => exMenu(+b.dataset.i),
+  tswap: b => swapSheet(+b.dataset.i),
+  tskip: b => { const c = TR().cur, i = +b.dataset.i, e = c.ex[i]; if (c.ex.length < 2){ toast("Det er den sidste øvelse. Afslut i stedet.", null, true); return; } c.ex.splice(i, 1); save(); closeSheet(); render(); toast("Sprunget over", () => { if (TR().cur === c) c.ex.splice(i, 0, e); }); },
+  tfinish: () => finishWorkout(),
+  tcancel: () => { if (!confirm("Slet den træning, du er i gang med?")) return; TR().cur = null; stopRest(); wake(false); save(); go("traening"); },
+  tsess: b => sessSheet(b.dataset.id),
+  texp: b => exProg(b.dataset.id),
+  tprot: () => {
+    const s = dailySeries(), W = s[s.length-1].tr, T = state.targets, p = Math.round(1.6*W);
+    state.plan.ppk = 1.6; state.targets = {kcal: T.kcal, p, f: T.f, c: Math.max(0, Math.round((T.kcal - 4*p - 9*T.f)/4))}; save(); render(); toast("Proteinmål er nu "+p+" g.");
+  },
+  tprotno: () => { TR().protAsk = false; save(); render(); },
+  waadd: () => {
+    const v = num($("waI").value); if (!(v >= 40 && v <= 200)){ toast("Skriv et mål mellem 40 og 200 cm.", null, true); return; }
+    state.waist = state.waist.filter(x => x.d !== today()); state.waist.push({d: today(), cm: Math.round(v*10)/10}); save(); render(); toast("Gemt.");
+  },
+  wadel: () => { const x = state.waist.pop(); save(); render(); toast("Slettet", () => { state.waist.push(x); }); },
   checkin: () => checkinSheet(),
   wrange: b => { wRange = +b.dataset.r; render(); },
   whealth: () => { wPulse = true; wMsg = {t: "Genvejen kører. Kom tilbage hertil og tryk 2. Indsæt.", c: ""}; render(); location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT); },
