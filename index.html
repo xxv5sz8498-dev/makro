@@ -163,6 +163,10 @@ svg.ch{width:100%;height:auto;display:block}
 .trow.ok input{color:var(--mut)}
 .tmore{background:none;border:0;font-size:24px;width:44px;height:44px;color:var(--mut);flex:none}
 .tsug{margin:6px 0 2px;line-height:1.4}.tsug.op{color:var(--good)}.tsug.ned{color:var(--fat)}
+.tpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tpick.m{grid-template-columns:1fr 1fr 1fr}
+.tpick button{background:var(--card2);border:2px solid transparent;border-radius:14px;min-height:60px;padding:8px 10px;text-align:left;min-width:0}
+.tpick b{display:block;font-size:15px;font-weight:600}.tpick span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.tpick .sug{border-color:var(--acc)}.tpick .on{background:var(--acc);color:#121212}.tpick .on span{color:#2b1f4d}
 .lnk.m.warn{color:var(--fat)}
 .wkb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px;align-items:end;text-align:center}
 .wkb div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:112px;gap:4px;font-size:12px}
@@ -261,6 +265,14 @@ const PROG = {
     {n: "Hel krop A", ex: [["benpres",3,8,12],["brystpres",3,8,12],["romaskine",3,8,12],["legcurlsid",3,10,15],["omvendtfly",2,12,15],["mavemaskine",2,10,15]]},
     {n: "Hel krop B", ex: [["rdl",3,8,12],["nedtraek",3,8,12],["skraapres",3,8,12],["benstraek",3,10,15],["curlkabel",2,10,15],["tricepskabel",2,10,15]]}
   ]}
+};
+const MUS = {
+  ben: {n: "Ben", g: ["knae","etben","hofte","forlaar","baglaar","laeg"], ex: ["benpres","rdl","legcurlsid","benstraek","laegmaskine"]},
+  ryg: {n: "Ryg", g: ["ryglodret","rygvandret"], ex: ["nedtraek","romaskine","kabelroning","pullover"]},
+  bryst: {n: "Bryst", g: ["bryst"], ex: ["brystpres","skraapres","butterfly"]},
+  skulder: {n: "Skuldre", g: ["skulderbag","skulderside"], ex: ["omvendtfly","sidehaevmaskine","facepull"]},
+  arme: {n: "Arme", g: ["biceps","triceps"], ex: ["tricepskabel","curlkabel","tricepsmaskine","curlhaand"]},
+  mave: {n: "Mave", g: ["mave"], ex: ["mavemaskine","kabelcrunch"]}
 };
 const TDEF = {prog: "ou", next: {ou: 0, hk: 0}, swaps: {}, inc: {}, own: [], sessions: [], cur: null, protAsk: true};
 /* ---------- lager ---------- */
@@ -1027,6 +1039,22 @@ function buildEx(id, n, lo, hi, key){
   return {id, n, lo, hi, key, tip: q.t, k: q.k, rows, pain: false};
 }
 const dayEx = (p, i) => PROG[p].d[i].ex.map((x, j) => { const key = p+":"+i+":"+j; return [TR().swaps[key] || x[0], x[1], x[2], x[3], key]; });
+const repsFor = id => (exInfo(id).rest || 90) >= 120 ? [3, 8, 12] : [3, 10, 15];
+// Valgte muskler -> ca. 6 øvelser i alt, de store muskler først
+function freeEx(sel){
+  const ms = Object.keys(MUS).filter(m => sel.has(m)), per = i => Math.floor(6/ms.length) + (i < 6 % ms.length ? 1 : 0);
+  return ms.flatMap((m, q) => MUS[m].ex.slice(0, per(q)).map((id, j) => { const key = "fri:"+m+":"+j, x = TR().swaps[key] || id; return [x, ...repsFor(x), key]; })).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
+}
+const freeName = sel => { const n = Object.keys(MUS).filter(m => sel.has(m)).map(m => MUS[m].n); return n.length === 6 ? "Hele kroppen" : n.length > 1 ? n.slice(0, -1).join(", ")+" og "+n[n.length-1].toLowerCase() : n[0] || ""; };
+// Forslag: det pas i programmet, der er længst tid siden
+function nextDay(p){
+  const S = TR().sessions, at = PROG[p].d.map(d => { for (let i = S.length-1; i >= 0; i--) if (S[i].name === d.n) return i; return -1; });
+  return at.indexOf(Math.min(...at));
+}
+const agoTxt = d => { if (!d) return "ikke endnu"; const n = dayNum(today()) - dayNum(d); return n <= 0 ? "i dag" : n === 1 ? "i går" : n+" dage siden"; };
+const lastMus = m => { const S = TR().sessions; for (let i = S.length-1; i >= 0; i--) if (S[i].ex.some(e => MUS[m].g.includes(exInfo(e.id).g))) return S[i].d; return null; };
+const lastDay = n => { const S = TR().sessions; for (let i = S.length-1; i >= 0; i--) if (S[i].name === n) return S[i].d; return null; };
+let freeSel = new Set();
 function weekStart(k){ const d = pdk(k); return addD(k, -((d.getDay() + 6) % 7)); }
 const weekCount = () => { const w = weekStart(today()); return TR().sessions.filter(s => s.d >= w).length; };
 function strength(days){
@@ -1049,8 +1077,8 @@ function insight(){
 function trainCard(){
   const T = TR(), wc = weekCount();
   if (T.cur) return '<button class="card" data-act="tresume" style="width:100%;border:0;text-align:left"><div class="mut small">Træning i gang</div><div class="stat" style="font-size:20px">'+esc(T.cur.name)+'</div><div class="small" style="color:var(--acc);margin-top:4px">Fortsæt ›</div></button>';
-  const i = T.next[T.prog] || 0;
-  return '<button class="card" data-act="tab" data-tab="traening" style="width:100%;border:0;text-align:left"><div class="mut small">Næste træning</div><div class="stat" style="font-size:20px">'+PROG[T.prog].d[i].n+'</div><div class="mut small" style="margin-top:4px">'+wc+(wc === 1 ? " træning" : " træninger")+' denne uge</div></button>';
+  const i = nextDay(T.prog);
+  return '<button class="card" data-act="tab" data-tab="traening" style="width:100%;border:0;text-align:left"><div class="mut small">Forslag til næste træning</div><div class="stat" style="font-size:20px">'+PROG[T.prog].d[i].n+'</div><div class="mut small" style="margin-top:4px">'+wc+(wc === 1 ? " træning" : " træninger")+' denne uge</div></button>';
 }
 function protCard(){
   const s = dailySeries(), last = s[s.length-1];
@@ -1058,21 +1086,32 @@ function protCard(){
   return '<div class="card"><div style="font-weight:600">Mere protein, nu hvor du træner?</div><div class="mut small" style="margin-top:4px;line-height:1.45">Dit mål er '+int(state.targets.p)+' g. Ca. 1,6 g pr. kg passer bedre til styrketræning i underskud, altså '+int(1.6*last.tr)+' g. Kalorierne er de samme, kulhydrat går ned.</div><div class="row2"><button class="btn pri" data-act="tprot">Brug '+int(1.6*last.tr)+' g</button><button class="btn" data-act="tprotno">Nej tak</button></div></div>';
 }
 R.traening = () => {
-  const T = TR(), P = PROG[T.prog], nx = T.next[T.prog] || 0, wc = weekCount();
+  const T = TR(), P = PROG[T.prog], nx = nextDay(T.prog), wc = weekCount();
   $("v-traening").innerHTML = '<div class="top"><h1>Træning</h1><span class="mut small">'+wc+' denne uge</span></div>'
   + (T.cur ? '<div class="card"><div class="mut small">Træning i gang</div><div class="stat">'+esc(T.cur.name)+'</div><div style="margin-top:12px"><button class="btn pri" data-act="tresume">Fortsæt</button></div></div>'
-    : '<div class="card"><div class="mut small">Næste træning</div><div class="stat">'+P.d[nx].n+'</div><div class="mut small" style="margin-top:4px;line-height:1.45">'+dayEx(T.prog, nx).map(x => esc(exInfo(x[0]).n)).join(" · ")+'</div><div style="margin-top:12px"><button class="btn pri" data-act="tstart" data-i="'+nx+'">Start træning</button></div></div>')
+    : '<div class="card"><h2>Hvad vil du træne i dag?</h2><div class="mut small" style="margin-top:4px">Vælg et færdigt pas:</div><div class="tpick">'+P.d.map((d, i) => '<button data-act="tday" data-i="'+i+'" class="'+(i === nx ? "sug" : "")+'"><b>'+d.n+'</b><span>'+(i === nx ? "Forslag · " : "")+agoTxt(lastDay(d.n))+'</span></button>').join("")+'</div>'
+      + '<div class="mut small" style="margin-top:16px">Eller vælg selv en eller flere muskler:</div><div class="tpick m">'+Object.keys(MUS).map(m => '<button data-act="tmus" data-m="'+m+'" class="'+(freeSel.has(m) ? "on" : "")+'" aria-pressed="'+freeSel.has(m)+'"><b>'+MUS[m].n+'</b><span>'+agoTxt(lastMus(m))+'</span></button>').join("")+'</div>'
+      + (freeSel.size ? '<div style="margin-top:14px"><button class="btn pri" data-act="tfree">Se træning: '+freeName(freeSel)+'</button></div>' : "")+'</div>')
   + protCard()
-  + '<h2 class="h2s">'+P.n+'</h2><div class="card menu" style="margin-top:0;padding:4px 18px">'+P.d.map((d, i) => '<button data-act="tday" data-i="'+i+'"><span>'+d.n+(i === nx ? '<span class="tag">Næste</span>' : "")+'</span><span class="mut">'+d.ex.length+' øvelser ›</span></button>').join("")+'</div>'
-  + '<div class="mut small" style="margin:8px 4px 0;line-height:1.45">Tag dem i rækkefølge, uanset ugedag. Så går det op med både 3 og 4 dage. <button class="lnk" data-act="tprog" style="padding:0;font-size:13px;min-height:32px">Skift program</button></div>'
+  + '<div class="card menu" style="padding:4px 18px"><button data-act="tprog"><span>Færdige pas</span><span class="mut">'+P.n+' ›</span></button></div>'
   + '<div class="card menu" style="padding:4px 18px"><button data-act="sub" data-sub="fremgang"><span>Fremgang og taljemål</span><span class="mut">›</span></button></div>'
   + '<h2 class="h2s">Seneste træninger</h2><div class="card" style="padding:4px 18px;margin-top:0">'+(T.sessions.length ? T.sessions.slice(-10).reverse().map(s => '<button class="item" data-act="tsess" data-id="'+s.id+'"><div><div class="nm">'+esc(s.name)+'</div><div class="sb">'+cap(longDate(s.d))+'</div></div><div class="kc">'+s.ex.reduce((a, e) => a + e.s.length, 0)+' sæt'+(s.min ? " · "+s.min+" min" : "")+'</div></button>').join("") : '<div class="empty">Ingen træninger endnu.</div>')+'</div>';
 };
 const typeTxt = id => { const x = exInfo(id); return TYPE[x.t]+(x.sh === 2 ? " · belaster skulderen" : x.sh === 1 ? " · mild for skulderen" : ""); };
-function daySheet(i){
-  const T = TR(), D = PROG[T.prog].d[i];
-  openSheet('<h2 style="padding-right:40px">'+D.n+'</h2><div class="card" style="padding:4px 16px">'+dayEx(T.prog, i).map(x => '<div class="wrow"><div><div>'+esc(exInfo(x[0]).n)+'</div><div class="mut small">'+typeTxt(x[0])+'</div></div><span class="mut small" style="white-space:nowrap">'+x[1]+' × '+x[2]+'-'+x[3]+'</span></div>').join("")+'</div>'
-  + '<div style="margin-top:14px">'+(T.cur ? '<div class="note">Afslut den træning, du er i gang med, før du starter en ny.</div>' : '<button class="btn pri" data-act="tstart" data-i="'+i+'">Start '+D.n+'</button>')+'</div>');
+function planSheet(name, list, btn){
+  const rec = [...new Set(list.map(x => Object.keys(MUS).find(m => MUS[m].g.includes(exInfo(x[0]).g))))].filter(m => m && m !== "mave" && lastMus(m) && dayNum(today()) - dayNum(lastMus(m)) <= 1);
+  openSheet('<h2 style="padding-right:40px">'+esc(name)+'</h2>'+(rec.length ? '<div class="note warn">'+freeName(new Set(rec))+' er trænet inden for det seneste døgn. En dags pause imellem er bedst, men du bestemmer.</div>' : "")
+  + '<div class="card" style="padding:4px 16px">'+list.map(x => '<div class="wrow"><div><div>'+esc(exInfo(x[0]).n)+'</div><div class="mut small">'+typeTxt(x[0])+'</div></div><span class="mut small" style="white-space:nowrap">'+x[1]+' × '+x[2]+'-'+x[3]+'</span></div>').join("")+'</div>'
+  + '<div class="mut small" style="margin-top:8px">Du kan bytte, tilføje og springe over undervejs.</div><div style="margin-top:14px">'+(TR().cur ? '<div class="note">Afslut den træning, du er i gang med, før du starter en ny.</div>' : btn)+'</div>');
+}
+function daySheet(i){ const p = TR().prog, n = PROG[p].d[i].n; planSheet(n, dayEx(p, i), '<button class="btn pri" data-act="tstart" data-i="'+i+'">Start '+n+'</button>'); }
+function addExSheet(){
+  const c = TR().cur, used = new Set(c.ex.map(e => e.id)), own = TR().own;
+  openSheet('<h2 style="padding-right:40px">Tilføj øvelse</h2>'+Object.keys(MUS).map(m => {
+    const l = Object.keys(EX).filter(k => MUS[m].g.includes(EX[k].g)).concat(own.filter(o => MUS[m].g.includes(o.g)).map(o => o.id)).filter(k => !used.has(k));
+    return l.length ? '<details class="card" style="padding:4px 16px"><summary style="color:var(--txt);font-weight:600">'+MUS[m].n+'</summary><div class="menu">'+l.map(k => '<button data-ax="'+esc(k)+'"><span>'+esc(exInfo(k).n)+'<br><span class="mut small">'+typeTxt(k)+'</span></span><span style="color:var(--acc);font-size:22px">+</span></button>').join("")+'</div></details>' : "";
+  }).join(""));
+  $("sheetPanel").querySelectorAll("[data-ax]").forEach(b => b.onclick = () => { const id = b.dataset.ax; c.ex.push(buildEx(id, ...repsFor(id), null)); save(); closeSheet(); render(); toast("Tilføjet: "+exInfo(id).n); });
 }
 function progSheet(){
   openSheet('<h2>Vælg program</h2>'+Object.keys(PROG).map(k => '<button class="card" data-act="tsetprog" data-k="'+k+'" style="width:100%;text-align:left;border:1px solid '+(TR().prog === k ? "var(--acc)" : "transparent")+'"><div style="font-weight:600">'+PROG[k].n+'</div><div class="mut small" style="margin-top:4px">'+PROG[k].s+'</div></button>').join(""));
@@ -1093,7 +1132,7 @@ R.workout = () => {
       + e.rows.map((r, j) => '<div class="trow'+(r.ok ? " ok" : "")+'"><span class="mut">'+(j+1)+'</span><input inputmode="decimal" data-tw="'+i+':'+j+':kg" value="'+(r.kg == null ? (bw ? "0" : "") : kgT(r.kg))+'" aria-label="Kg, sæt '+(j+1)+'"><input inputmode="numeric" data-tw="'+i+':'+j+':r" value="'+(r.r == null ? "" : r.r)+'" aria-label="Gentagelser, sæt '+(j+1)+'"><button data-act="tok" data-i="'+i+'" data-j="'+j+'" aria-label="Sæt '+(j+1)+' færdigt" aria-pressed="'+r.ok+'">✓</button></div>').join("")
       + '<div class="mf" style="border:0"><button class="lnk m" data-act="taddset" data-i="'+i+'">+ Sæt</button>'+(e.rows.length > 1 && !e.rows[e.rows.length-1].ok ? '<button class="lnk m" data-act="tdelset" data-i="'+i+'">− Sæt</button>' : "")+(x.sh ? '<button class="lnk m'+(e.pain ? " warn" : "")+'" data-act="tpain" data-i="'+i+'">'+(e.pain ? "Skulder: ondt ✓" : "Skulderen gør ondt")+'</button>' : "")+'</div></div>';
     }).join("")
-  + '<div style="margin-top:16px"><button class="btn pri" data-act="tfinish">Afslut træning</button></div><button class="btn danger" data-act="tcancel">Slet denne træning</button>';
+  + '<div style="margin-top:16px"><button class="btn" data-act="tadd">+ Tilføj øvelse</button></div><div style="margin-top:10px"><button class="btn pri" data-act="tfinish">Afslut træning</button></div><button class="btn danger" data-act="tcancel">Slet denne træning</button>';
 };
 document.addEventListener("input", e => {
   const k = e.target.dataset && e.target.dataset.tw; if (!k || !TR().cur) return;
@@ -1131,6 +1170,11 @@ function swapSheet(i){
     use(o.id);
   };
 }
+function beginW(name, list){
+  if (TR().cur || !list.length) return;
+  TR().cur = {id: uid(), d: today(), t0: Date.now(), last: null, name, ex: list.map(x => buildEx(...x))};
+  save(); audioOn(); wake(true); closeSheet(); go("traening", "workout");
+}
 function finishWorkout(){
   const T = TR(), c = T.cur;
   const ex = c.ex.map(e => ({id: e.id, lo: e.lo, hi: e.hi, n: e.n, pain: e.pain, s: e.rows.filter(r => r.ok).map(r => [r.kg || 0, r.r])})).filter(e => e.s.length);
@@ -1141,12 +1185,12 @@ function finishWorkout(){
   const min = Math.round(((c.last || c.t0) - c.t0)/6e4);
   T.sessions.push({id: c.id, d: c.d, name: c.name, min: min > 0 && min < 300 ? min : null, ex});
   T.sessions.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-  T.next[c.prog] = (c.i + 1) % PROG[c.prog].d.length; T.cur = null; stopRest(); wake(false); save(); go("traening");
+  T.cur = null; freeSel = new Set(); stopRest(); wake(false); save(); go("traening");
   const up = ex.filter(e => suggest(e.id, e.n, e.lo, e.hi).k === "op");
   openSheet('<h2 style="padding-right:40px">Godt trænet!</h2><div class="note">'+esc(c.name)+' · '+ex.reduce((a, e) => a + e.s.length, 0)+' sæt'+(min > 0 && min < 300 ? " · "+min+" min" : "")+'</div>'
   + (pr.length ? '<div class="card"><div style="font-weight:600;color:var(--good)">Ny rekord</div>'+pr.map(e => '<div class="small" style="margin-top:4px">'+esc(exInfo(e.id).n)+": "+setsTxt(e.s)+'</div>').join("")+'</div>' : "")
   + (up.length ? '<div class="card"><div style="font-weight:600">Mere vægt næste gang</div>'+up.map(e => '<div class="small" style="margin-top:4px">'+esc(exInfo(e.id).n)+": "+esc(suggest(e.id, e.n, e.lo, e.hi).t)+'</div>').join("")+'</div>' : "")
-  + '<div class="note">Næste træning: '+PROG[T.prog].d[T.next[T.prog] || 0].n+'.</div><div style="margin-top:14px"><button class="btn pri" data-act="close">Luk</button></div>');
+  + '<div class="note">Forslag til næste gang: '+PROG[T.prog].d[nextDay(T.prog)].n+'. Du vælger selv.</div><div style="margin-top:14px"><button class="btn pri" data-act="close">Luk</button></div>');
 }
 function sessSheet(id){
   const s = TR().sessions.find(x => x.id === id); if (!s) return;
@@ -1348,7 +1392,7 @@ R.mere = () => {
   + '<button data-act="sub" data-sub="foods"><span>Egne fødevarer</span><span class="mut">'+state.foods.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="recipes"><span>Opskrifter</span><span class="mut">'+state.recipes.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="backup"><span>Data og backup</span><span class="mut">'+(state.lastBackup ? fd5(state.lastBackup) : "ingen")+' ›</span></button></div>'
-  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 4. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
+  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 4.1. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
 };
 
 /* ---------- VÆGT ---------- */
@@ -1505,11 +1549,11 @@ const A = {
     state.plan = Object.assign({}, state.plan, {mode, rate: mode === "hold" ? state.plan.rate : r, ppk: pk, fatPct: fp, day: +$("pDay").value});
     save(); render(); toast("Gemt.");
   },
-  tstart: b => {
-    const T = TR(), i = +b.dataset.i; if (T.cur) return;
-    T.cur = {id: uid(), d: today(), t0: Date.now(), last: null, prog: T.prog, i, name: PROG[T.prog].d[i].n, ex: dayEx(T.prog, i).map(x => buildEx(...x))};
-    save(); audioOn(); wake(true); closeSheet(); go("traening", "workout");
-  },
+  tstart: b => { const p = TR().prog, i = +b.dataset.i; beginW(PROG[p].d[i].n, dayEx(p, i)); },
+  tfree: () => planSheet(freeName(freeSel), freeEx(freeSel), '<button class="btn pri" data-act="tfreego">Start</button>'),
+  tfreego: () => beginW(freeName(freeSel), freeEx(freeSel)),
+  tmus: b => { const m = b.dataset.m; if (freeSel.has(m)) freeSel.delete(m); else freeSel.add(m); render(); },
+  tadd: () => addExSheet(),
   tresume: () => { audioOn(); wake(true); go("traening", "workout"); },
   tday: b => daySheet(+b.dataset.i),
   tprog: () => progSheet(),
