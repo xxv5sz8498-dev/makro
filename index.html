@@ -163,6 +163,21 @@ svg.ch{width:100%;height:auto;display:block}
 .trow.ok input{color:var(--mut)}
 .tmore{background:none;border:0;font-size:24px;width:44px;height:44px;color:var(--mut);flex:none}
 .tsug{margin:6px 0 2px;line-height:1.4}.tsug.op{color:var(--good)}.tsug.ned{color:var(--fat)}
+.qdone{background:rgba(125,211,168,.14);color:var(--good);border-radius:14px;min-height:50px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.tcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
+.tcal small{color:var(--mut);font-size:12px;padding:4px 0}
+.tcal button{background:none;border:2px solid transparent;border-radius:12px;min-height:42px;padding:0;font-size:15px;min-width:0}
+.tcal .on{background:var(--acc);color:#121212;font-weight:700}.tcal .td{border-color:var(--mut)}.tcal button:disabled{opacity:.3}
+.krow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--card2);padding:12px 0;text-align:left;min-height:60px}
+.krow:first-child{border-top:0}.krow .kn{flex:1;min-width:0}.krow svg{flex:none}
+.krow b{display:block;font-weight:600;font-size:15px}.krow span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.krow .kv{text-align:right;flex:none;min-width:66px}.krow .kv b{font-size:17px;white-space:nowrap}.krow .kv span{white-space:nowrap}
+.step{display:grid;grid-template-columns:60px 1fr 60px;gap:8px}.step button{background:var(--card2);border:0;border-radius:12px;font-size:26px;min-height:54px}
+.step input{text-align:center;font-size:22px;font-weight:700;min-width:0;width:100%}
+.fk{display:flex;gap:12px;margin-top:14px}.fk>i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#121212;font-weight:700;display:flex;align-items:center;justify-content:center}
+.fk b{display:block;font-weight:600}.fk span{display:block;font-size:14px;color:var(--mut);line-height:1.4;margin-top:2px}
+.lv{padding:12px 0;border-top:1px solid var(--card2)}.lv:first-child{border-top:0}.lt{display:flex;justify-content:space-between;gap:10px;font-size:15px}.lt b{font-weight:600}.lt span{color:var(--acc);white-space:nowrap}
+.lb{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:8px 0 6px}.lb i{height:7px;background:var(--card2);border-radius:4px;overflow:hidden}.lb u{display:block;height:100%;background:var(--acc)}
 .tpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.tpick.m{grid-template-columns:1fr 1fr 1fr}
 .tpick button{background:var(--card2);border:2px solid transparent;border-radius:14px;min-height:60px;padding:8px 10px;text-align:left;min-width:0}
 .tpick b{display:block;font-size:15px;font-weight:600}.tpick span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
@@ -185,6 +200,8 @@ svg.ch{width:100%;height:auto;display:block}
 <section class="view" id="v-traening"></section>
 <section class="view" id="v-workout"></section>
 <section class="view" id="v-fremgang"></section>
+<section class="view" id="v-kilo"></section>
+<section class="view" id="v-fokus"></section>
 <section class="view" id="v-strategi"></section>
 <section class="view" id="v-mere"></section>
 <section class="view" id="v-vaegt"></section>
@@ -213,7 +230,7 @@ svg.ch{width:100%;height:auto;display:block}
 let expCache = null;
 const KEY = "makro.v1", UIKEY = "makro.ui", SHORTCUT = "Send vægt";
 const MEALS = ["Morgenmad", "Frokost", "Aftensmad", "Snacks"];
-const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, startKg: 107, etaLog: {}, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: [], train: {}, waist: []};
+const DEF = {weights: [], foods: [], recipes: [], log: {}, targets: {kcal: 1890, p: 127, f: 63, c: 203}, expenditure: 2437, goalKg: 85, startKg: 107, etaLog: {}, lastBackup: null, hist: {}, expPrior: null, plan: {mode: "tab", rate: 0.5, ppk: 1.28, fatPct: 30, day: 1}, checkins: [], train: {}, waist: [], shoulder: []};
 const CLAUDE_PROMPT = "Vurdér kalorier og makroer for maden (billede eller beskrivelse). Svar KUN med én linje pr. ret i dette format og ingen anden tekst:\nCLAUDE|<Morgenmad/Frokost/Aftensmad/Snacks>|<navn>|<mængde, fx 350 g>|<kcal> kcal|P<protein i g>|K<kulhydrat i g>|F<fedt i g>";
 
 /* ---------- TRÆNING ---------- */
@@ -256,9 +273,9 @@ const EX = {
 const GRP = {bryst: "Bryst", ryglodret: "Ryg (nedtræk)", rygvandret: "Ryg (roning)", skulderbag: "Bagskulder", skulderside: "Sideskulder", biceps: "Biceps", triceps: "Triceps", knae: "Lår og baller", etben: "Ét ben ad gangen", hofte: "Hofte og baglår", forlaar: "Forlår", baglaar: "Baglår", laeg: "Læg", mave: "Mave"};
 const PROG = {
   ou: {n: "Overkrop / underkrop", s: "3-4 dage om ugen. Anbefalet til dig.", d: [
-    {n: "Overkrop A", ex: [["brystpres",3,8,12],["romaskine",3,8,12],["nedtraek",3,8,12],["omvendtfly",3,12,15],["tricepskabel",2,10,15],["curlkabel",2,10,15]]},
+    {n: "Overkrop A", ex: [["brystpres",3,8,12],["romaskine",3,8,12],["nedtraek",3,8,12],["omvendtfly",3,12,15],["tricepskabel",2,10,15],["curlkabel",2,10,15],["sidehaevmaskine",3,12,15]]},
     {n: "Underkrop A", ex: [["benpres",3,8,12],["rdl",3,8,12],["benstraek",3,10,15],["legcurlsid",3,10,15],["laegmaskine",3,10,15],["mavemaskine",2,10,15]]},
-    {n: "Overkrop B", ex: [["nedtrakmaskine",3,8,12],["skraapres",3,8,12],["kabelroning",3,8,12],["facepull",3,12,15],["curlhaand",2,10,15],["tricepskabel",2,10,15]]},
+    {n: "Overkrop B", ex: [["nedtrakmaskine",3,8,12],["skraapres",3,8,12],["kabelroning",3,8,12],["facepull",3,12,15],["curlhaand",2,10,15],["tricepskabel",2,10,15],["sidehaevmaskine",3,12,15]]},
     {n: "Underkrop B", ex: [["hacksquat",3,8,12],["hipthrust",3,8,12],["splitsquat",2,8,12],["legcurllig",3,10,15],["laegmaskine",3,10,15],["kabelcrunch",2,10,15]]}
   ]},
   hk: {n: "Hel krop", s: "2-3 dage om ugen. God i travle uger.", d: [
@@ -294,6 +311,7 @@ function fresh(s){
   for (const k of ["own","sessions"]) if (!Array.isArray(o.train[k])) o.train[k] = [];
   if (!PROG[o.train.prog]) o.train.prog = "ou";
   if (!Array.isArray(o.waist)) o.waist = [];
+  if (!Array.isArray(o.shoulder)) o.shoulder = [];
   o.v = 2;
   return o;
 }
@@ -352,7 +370,7 @@ let ui = {tab: "overblik", sub: null, day: today(), meal: defMeal(), q: "", last
 try {
   const u = JSON.parse(localStorage.getItem(UIKEY) || "{}");
   if (["overblik","madlog","tilfoej","traening","strategi","mere"].includes(u.tab)) ui.tab = u.tab;
-  if (["vaegt","foods","recipes","backup","workout","fremgang"].includes(u.sub)) ui.sub = u.sub;
+  if (["vaegt","foods","recipes","backup","workout","fremgang","kilo","fokus"].includes(u.sub)) ui.sub = u.sub;
 } catch(e){}
 function saveUi(){ try { localStorage.setItem(UIKEY, JSON.stringify({tab: ui.tab, sub: ui.sub})); } catch(e){} }
 function go(tab, sub){ if (tab) ui.tab = tab; ui.sub = sub || null; saveUi(); render(); window.scrollTo(0, 0); }
@@ -1026,8 +1044,8 @@ function suggest(id, n, lo, hi){
   if (top > 0 && e.pain) return down("Skulderen gjorde ondt sidst. Byt øvelsen, hvis det stadig gør ondt.");
   const gap = dayNum(today()) - dayNum(H[0].d);
   if (top > 0 && gap > 21) return down("Det er "+gap+" dage siden sidst.");
-  const all = e.s.length >= n && e.s.every(x => x[0] === top && x[1] >= hi);
-  if (all && top > 0) return {k: "op", kg: top + st, r: null, lo, t: "Op til "+kgT(top + st)+" kg. Du nåede "+hi+" i alle sæt sidst."};
+  const all = (e.top || e.s.length >= n) && e.s.every(x => x[0] === top && x[1] >= hi);
+  if (all && top > 0) return {k: "op", kg: top + st, r: null, lo, t: "Op til "+kgT(top + st)+" kg. Du nåede "+hi+(e.top ? "" : " i alle sæt")+" sidst."};
   if (all) return {k: "op", kg: 0, r: rs, t: "Du nåede toppen. Tag flere gentagelser, eller gør øvelsen sværere."};
   const low = x => x.s.reduce((a, b) => a + b[1], 0)/x.s.length < lo;
   if (top > 0 && H[1] && low(e) && low(H[1].e) && Math.max(...H[1].e.s.map(x => x[0])) <= top) return down("Du lå under "+lo+" gentagelser to gange i træk.");
@@ -1056,7 +1074,7 @@ const lastMus = m => { const S = TR().sessions; for (let i = S.length-1; i >= 0;
 const lastDay = n => { const S = TR().sessions; for (let i = S.length-1; i >= 0; i--) if (S[i].name === n) return S[i].d; return null; };
 let freeSel = new Set();
 function weekStart(k){ const d = pdk(k); return addD(k, -((d.getDay() + 6) % 7)); }
-const weekCount = () => { const w = weekStart(today()); return TR().sessions.filter(s => s.d >= w).length; };
+const weekCount = () => { const w = weekStart(today()); return new Set(TR().sessions.filter(s => s.d >= w).map(s => s.d)).size; };
 function strength(days){
   const from = addD(today(), -days), by = {};
   for (const s of TR().sessions) if (s.d >= from) for (const e of s.ex) if (e.s.length && !isBw(e)) (by[e.id] = by[e.id] || []).push({d: s.d, v: best1(e)});
@@ -1074,11 +1092,29 @@ function insight(){
   return {t: a+"Der sker ikke så meget lige nu. Kig på dit check-in i Strategi.", c: ""};
 }
 
+/* hurtig: "jeg har trænet" uden detaljer */
+const sessOn = d => TR().sessions.filter(s => s.d === d);
+function quickTrain(d){
+  if (d > today() || sessOn(d).length) return;
+  const S = TR().sessions, x = {id: uid(), d, name: "Trænet", quick: true, min: null, ex: []};
+  S.push(x); S.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); save(); render();
+  toast(d === today() ? "Godt gået! Træning gemt." : "Trænet "+longDate(d)+".", () => { const i = S.indexOf(x); if (i >= 0) S.splice(i, 1); });
+}
+const quickBtn = () => sessOn(today()).length ? '<div class="qdone">✓ Du har trænet i dag</div>' : '<button class="btn" data-act="tquick" data-d="'+today()+'">✓ Jeg har trænet</button>';
+let calM = null;
+function calCard(){
+  const td = today(), m = calM || td.slice(0, 7), [y, mo] = m.split("-").map(Number), n = new Date(y, mo, 0).getDate(), off = (new Date(y, mo-1, 1).getDay() + 6) % 7;
+  let c = "", cnt = 0;
+  for (let i = 0; i < off; i++) c += "<i></i>";
+  for (let i = 1; i <= n; i++){ const d = m+"-"+pad(i), on = sessOn(d).length > 0; if (on) cnt++; c += '<button data-act="tcal" data-d="'+d+'" class="'+(on ? "on" : "")+(d === td ? " td" : "")+'"'+(d > td ? " disabled" : "")+' aria-label="'+longDate(d)+(on ? ", trænet" : "")+'">'+i+'</button>'; }
+  return '<div class="card"><div class="mh"><button class="tmore" data-act="tcalm" data-n="-1" aria-label="Forrige måned">‹</button><div style="text-align:center"><div style="font-weight:600">'+cap(MONTHS[mo-1])+" "+y+'</div><div class="mut small">'+cnt+(cnt === 1 ? " træningsdag" : " træningsdage")+'</div></div><button class="tmore" data-act="tcalm" data-n="1" aria-label="Næste måned"'+(m >= td.slice(0, 7) ? ' disabled style="opacity:.25"' : "")+'>›</button></div>'
+  + '<div class="tcal">'+["ma","ti","on","to","fr","lø","sø"].map(x => "<small>"+x+"</small>").join("")+c+'</div><div class="mut small" style="margin-top:10px">Glemte du at trykke? Tryk på dagen.</div></div>';
+}
 function trainCard(){
   const T = TR(), wc = weekCount();
   if (T.cur) return '<button class="card" data-act="tresume" style="width:100%;border:0;text-align:left"><div class="mut small">Træning i gang</div><div class="stat" style="font-size:20px">'+esc(T.cur.name)+'</div><div class="small" style="color:var(--acc);margin-top:4px">Fortsæt ›</div></button>';
   const i = nextDay(T.prog);
-  return '<button class="card" data-act="tab" data-tab="traening" style="width:100%;border:0;text-align:left"><div class="mut small">Forslag til næste træning</div><div class="stat" style="font-size:20px">'+PROG[T.prog].d[i].n+'</div><div class="mut small" style="margin-top:4px">'+wc+(wc === 1 ? " træning" : " træninger")+' denne uge</div></button>';
+  return '<div class="card"><button data-act="tab" data-tab="traening" style="width:100%;border:0;background:none;padding:0;text-align:left"><div class="mut small">Forslag til næste træning</div><div class="stat" style="font-size:20px">'+PROG[T.prog].d[i].n+'</div><div class="mut small" style="margin-top:4px">'+wc+(wc === 1 ? " træning" : " træninger")+' denne uge</div></button><div style="margin-top:12px">'+quickBtn()+'</div></div>';
 }
 function protCard(){
   const s = dailySeries(), last = s[s.length-1];
@@ -1089,13 +1125,14 @@ R.traening = () => {
   const T = TR(), P = PROG[T.prog], nx = nextDay(T.prog), wc = weekCount();
   $("v-traening").innerHTML = '<div class="top"><h1>Træning</h1><span class="mut small">'+wc+' denne uge</span></div>'
   + (T.cur ? '<div class="card"><div class="mut small">Træning i gang</div><div class="stat">'+esc(T.cur.name)+'</div><div style="margin-top:12px"><button class="btn pri" data-act="tresume">Fortsæt</button></div></div>'
-    : '<div class="card"><h2>Hvad vil du træne i dag?</h2><div class="mut small" style="margin-top:4px">Vælg et færdigt pas:</div><div class="tpick">'+P.d.map((d, i) => '<button data-act="tday" data-i="'+i+'" class="'+(i === nx ? "sug" : "")+'"><b>'+d.n+'</b><span>'+(i === nx ? "Forslag · " : "")+agoTxt(lastDay(d.n))+'</span></button>').join("")+'</div>'
+    : '<div class="card">'+(sessOn(today()).length ? "" : '<div style="font-weight:600;margin-bottom:10px">Orker du ikke at skrive noget?</div>')+quickBtn()+'</div><div class="card"><h2>Hvad vil du træne i dag?</h2><div class="mut small" style="margin-top:4px">Vælg et færdigt pas:</div><div class="tpick">'+P.d.map((d, i) => '<button data-act="tday" data-i="'+i+'" class="'+(i === nx ? "sug" : "")+'"><b>'+d.n+'</b><span>'+(i === nx ? "Forslag · " : "")+agoTxt(lastDay(d.n))+'</span></button>').join("")+'</div>'
       + '<div class="mut small" style="margin-top:16px">Eller vælg selv en eller flere muskler:</div><div class="tpick m">'+Object.keys(MUS).map(m => '<button data-act="tmus" data-m="'+m+'" class="'+(freeSel.has(m) ? "on" : "")+'" aria-pressed="'+freeSel.has(m)+'"><b>'+MUS[m].n+'</b><span>'+agoTxt(lastMus(m))+'</span></button>').join("")+'</div>'
       + (freeSel.size ? '<div style="margin-top:14px"><button class="btn pri" data-act="tfree">Se træning: '+freeName(freeSel)+'</button></div>' : "")+'</div>')
-  + protCard()
+  + focusCard()+protCard()
   + '<div class="card menu" style="padding:4px 18px"><button data-act="tprog"><span>Færdige pas</span><span class="mut">'+P.n+' ›</span></button></div>'
-  + '<div class="card menu" style="padding:4px 18px"><button data-act="sub" data-sub="fremgang"><span>Fremgang og taljemål</span><span class="mut">›</span></button></div>'
-  + '<h2 class="h2s">Seneste træninger</h2><div class="card" style="padding:4px 18px;margin-top:0">'+(T.sessions.length ? T.sessions.slice(-10).reverse().map(s => '<button class="item" data-act="tsess" data-id="'+s.id+'"><div><div class="nm">'+esc(s.name)+'</div><div class="sb">'+cap(longDate(s.d))+'</div></div><div class="kc">'+s.ex.reduce((a, e) => a + e.s.length, 0)+' sæt'+(s.min ? " · "+s.min+" min" : "")+'</div></button>').join("") : '<div class="empty">Ingen træninger endnu.</div>')+'</div>';
+  + '<div class="card menu" style="padding:4px 18px"><button data-act="sub" data-sub="kilo"><span>Mine kilo i øvelserne</span><span class="mut">›</span></button><button data-act="sub" data-sub="fremgang"><span>Fremgang og taljemål</span><span class="mut">›</span></button></div>'
+  + '<h2 class="h2s">Hvornår har jeg trænet?</h2>'+calCard()
+  + '<h2 class="h2s">Seneste træninger</h2><div class="card" style="padding:4px 18px;margin-top:0">'+(T.sessions.length ? T.sessions.slice(-10).reverse().map(s => '<button class="item" data-act="tsess" data-id="'+s.id+'"><div><div class="nm">'+esc(s.name)+'</div><div class="sb">'+cap(longDate(s.d))+'</div></div><div class="kc">'+(s.quick ? "uden detaljer" : s.ex.reduce((a, e) => a + e.s.length, 0)+' sæt')+(s.min ? " · "+s.min+" min" : "")+'</div></button>').join("") : '<div class="empty">Ingen træninger endnu.</div>')+'</div>';
 };
 const typeTxt = id => { const x = exInfo(id); return TYPE[x.t]+(x.sh === 2 ? " · belaster skulderen" : x.sh === 1 ? " · mild for skulderen" : ""); };
 function planSheet(name, list, btn){
@@ -1127,7 +1164,7 @@ R.workout = () => {
       const x = exInfo(e.id), h = exHist(e.id, 1)[0], bw = x.t === "b", all = e.rows.length && e.rows.every(r => r.ok);
       return '<div class="card tx'+(all ? " fin" : "")+'"><div class="mh"><div style="min-width:0"><div style="font-weight:600;font-size:17px">'+(all ? '<span style="color:var(--good)">✓</span> ' : "")+esc(x.n)+'</div><div class="mut small">'+typeTxt(e.id)+' · '+e.lo+'-'+e.hi+' gent.</div></div><button class="tmore" data-act="tmenu" data-i="'+i+'" aria-label="Valg for '+esc(x.n)+'">⋯</button></div>'
       + '<div class="small tsug '+e.k+'">'+esc(e.tip)+'</div>'
-      + (h ? '<div class="mut small">Sidst: '+setsTxt(h.e.s)+'</div>' : "")
+      + (h ? '<div class="mut small">Sidst: '+setsTxt(h.e.s)+(bw ? "" : ' · Rekord: <b style="color:var(--txt)">'+kgT(recKg(e.id))+' kg</b>')+'</div>' : "")
       + '<div class="trow th"><span>Sæt</span><span>'+(bw ? "Ekstra kg" : x.t === "h" ? "Kg pr. hånd" : "Kg")+'</span><span>Gentag.</span><span></span></div>'
       + e.rows.map((r, j) => '<div class="trow'+(r.ok ? " ok" : "")+'"><span class="mut">'+(j+1)+'</span><input inputmode="decimal" data-tw="'+i+':'+j+':kg" value="'+(r.kg == null ? (bw ? "0" : "") : kgT(r.kg))+'" aria-label="Kg, sæt '+(j+1)+'"><input inputmode="numeric" data-tw="'+i+':'+j+':r" value="'+(r.r == null ? "" : r.r)+'" aria-label="Gentagelser, sæt '+(j+1)+'"><button data-act="tok" data-i="'+i+'" data-j="'+j+'" aria-label="Sæt '+(j+1)+' færdigt" aria-pressed="'+r.ok+'">✓</button></div>').join("")
       + '<div class="mf" style="border:0"><button class="lnk m" data-act="taddset" data-i="'+i+'">+ Sæt</button>'+(e.rows.length > 1 && !e.rows[e.rows.length-1].ok ? '<button class="lnk m" data-act="tdelset" data-i="'+i+'">− Sæt</button>' : "")+(x.sh ? '<button class="lnk m'+(e.pain ? " warn" : "")+'" data-act="tpain" data-i="'+i+'">'+(e.pain ? "Skulder: ondt ✓" : "Skulderen gør ondt")+'</button>' : "")+'</div></div>';
@@ -1183,6 +1220,7 @@ function finishWorkout(){
   if (left && !confirm(left+(left === 1 ? " sæt er" : " sæt er")+" ikke markeret færdige og gemmes ikke. Afslut?")) return;
   const pr = ex.filter(e => { const h = exHist(e.id); if (!h.length) return false; return isBw(e) ? h.every(x => isBw(x.e)) && bestR(e) > Math.max(...h.map(x => bestR(x.e))) : best1(e) > Math.max(...h.map(x => best1(x.e))) + 0.01; });
   const min = Math.round(((c.last || c.t0) - c.t0)/6e4);
+  T.sessions = T.sessions.filter(x => !(x.quick && x.d === c.d));
   T.sessions.push({id: c.id, d: c.d, name: c.name, min: min > 0 && min < 300 ? min : null, ex});
   T.sessions.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   T.cur = null; freeSel = new Set(); stopRest(); wake(false); save(); go("traening");
@@ -1194,7 +1232,7 @@ function finishWorkout(){
 }
 function sessSheet(id){
   const s = TR().sessions.find(x => x.id === id); if (!s) return;
-  openSheet('<h2 style="padding-right:40px">'+esc(s.name)+'</h2><div class="mut small" style="margin-top:4px">'+cap(longDate(s.d))+(s.min ? " · "+s.min+" min" : "")+'</div><div class="card" style="padding:4px 16px">'+s.ex.map(e => '<div class="wrow"><div><div>'+esc(exInfo(e.id).n)+'</div><div class="mut small">'+setsTxt(e.s)+(e.pain ? ' · <span class="warn">ondt i skulderen</span>' : "")+'</div></div></div>').join("")+'</div><button class="btn danger" id="tsDel">Slet træning</button>');
+  openSheet('<h2 style="padding-right:40px">'+esc(s.name)+'</h2><div class="mut small" style="margin-top:4px">'+cap(longDate(s.d))+(s.min ? " · "+s.min+" min" : "")+'</div>'+(s.quick ? '<div class="note">Gemt uden detaljer.</div>' : "")+'<div class="card" style="padding:4px 16px'+(s.quick ? ";display:none" : "")+'">'+s.ex.map(e => '<div class="wrow"><div><div>'+esc(exInfo(e.id).n)+'</div><div class="mut small">'+setsTxt(e.s)+(e.pain ? ' · <span class="warn">ondt i skulderen</span>' : "")+'</div></div></div>').join("")+'</div><button class="btn danger" id="tsDel">Slet træning</button>');
   $("tsDel").onclick = () => { const S = TR().sessions, i = S.indexOf(s); S.splice(i, 1); save(); closeSheet(); render(); toast("Træning slettet", () => { S.splice(i, 0, s); }); };
 }
 
@@ -1228,20 +1266,151 @@ function lineSvg(p, lab){
 }
 R.fremgang = () => {
   const T = TR(), ins = insight(), w0 = weekStart(today()), wk = [];
-  for (let i = 7; i >= 0; i--){ const a = addD(w0, -7*i), b = addD(a, 7); wk.push({a, n: T.sessions.filter(s => s.d >= a && s.d < b).length}); }
-  const mx = Math.max(4, ...wk.map(x => x.n)), ids = [...new Set(T.sessions.slice().reverse().flatMap(s => s.ex.map(e => e.id)))];
+  for (let i = 7; i >= 0; i--){ const a = addD(w0, -7*i), b = addD(a, 7); wk.push({a, n: new Set(T.sessions.filter(s => s.d >= a && s.d < b).map(s => s.d)).size}); }
+  const mx = Math.max(4, ...wk.map(x => x.n));
   const ws = state.waist, wl2 = ws[ws.length-1];
   $("v-fremgang").innerHTML = '<button class="back" data-act="back">‹ Træning</button><h1>Fremgang</h1>'
   + '<div class="card"><div style="line-height:1.45;'+(ins.c === "good" ? "color:var(--good)" : ins.c === "warn" ? "color:var(--fat)" : "")+'">'+ins.t+'</div></div>'
   + '<div class="card"><div style="font-weight:600">Træninger pr. uge</div><div class="wkb" role="img" aria-label="Træninger pr. uge de seneste 8 uger: '+wk.map(x => x.n).join(", ")+'">'+wk.map((x, i) => '<div><span>'+(x.n || "")+'</span><i style="height:'+(x.n/mx*70).toFixed(0)+'px;'+(i === 7 ? "" : "opacity:.55")+'"></i><small>'+fd5(x.a)+'</small></div>').join("")+'</div></div>'
-  + '<h2 class="h2s">Styrke pr. øvelse</h2><div class="card" style="padding:4px 18px;margin-top:0">'+(ids.length ? ids.map(id => { const h = exHist(id), a = h[h.length-1].e, z = h[0].e, bw = isBw(z) || isBw(a), p = !bw && h.length > 1 ? best1(z)/best1(a)*100 - 100 : null; return '<button class="item" data-act="texp" data-id="'+esc(id)+'"><div style="min-width:0"><div class="nm">'+esc(exInfo(id).n)+'</div><div class="sb">Sidst: '+setsTxt(z.s)+'</div></div><div class="kc" style="color:'+(p !== null && p > 0.5 ? "var(--good)" : "var(--mut)")+'">'+(p === null ? h.length+" gang"+(h.length === 1 ? "" : "e") : pctT(p))+' ›</div></button>'; }).join("") : '<div class="empty">Her kommer dine øvelser, når du har trænet.</div>')+'</div>'
+  + '<div class="card menu" style="padding:4px 18px"><button data-act="sub" data-sub="kilo"><span>Mine kilo i øvelserne</span><span class="mut">›</span></button></div>'
   + '<h2 class="h2s">Taljemål</h2><div class="card" style="margin-top:0"><div class="mut small" style="line-height:1.45">Mål ud for navlen om morgenen, ca. hver 14. dag. Det viser fremgang, når vægten står stille.</div>'
   + (wl2 ? '<div class="stat" style="margin-top:8px">'+f1(wl2.cm)+' <small>cm'+(ws.length > 1 ? " · "+signed(wl2.cm - ws[0].cm)+" cm siden "+fd5(ws[0].d) : "")+'</small></div>' : "")+(ws.length > 1 ? lineSvg(ws.map(x => ({d: x.d, v: x.cm})), "Taljemål") : "")
   + '<div class="addw" style="margin-top:12px"><input id="waI" inputmode="decimal" placeholder="fx 98" aria-label="Taljemål i cm"><button class="btn white" data-act="waadd">Gem</button></div>'+(wl2 ? '<button class="lnk m" data-act="wadel">Slet seneste taljemål</button>' : "")+'</div>';
 };
+/* fokus: styrke i forhold til kropsvægt + mængde pr. muskel, vægtet efter estetik */
+// Omtrentlig 1RM / kropsvægt for mænd ved øvet begynder, mellem, avanceret, elite (afrundet fra strengthlevel.com)
+const STD = {brystpres: [.75,1,1.5,2], butterfly: [.65,1,1.45,1.95], nedtraek: [.75,1,1.5,1.75], kabelroning: [.75,1.05,1.4,1.75], benpres: [1.75,2.65,3.8,5.1], hacksquat: [1.15,1.85,2.7,3.7], sidehaevmaskine: [.4,.65,1.05,1.5], facepull: [.3,.55,.85,1.2]};
+const LVL = ["Begynder", "Øvet begynder", "Mellem", "Avanceret", "Elite"];
+// t = sæt pr. uge at sigte efter, w = hvor meget musklen betyder for udtrykket (et skøn)
+const CAT = {
+  ryg: {n: "Ryg", g: ["ryglodret","rygvandret"], t: 10, w: 1.3, y: "En bred ryg får taljen til at se smallere ud.", ex: ["nedtraek","kabelroning"]},
+  side: {n: "Sideskuldre", g: ["skulderside"], t: 8, w: 1.3, y: "Gør skuldrene bredere, så du får V-form.", ex: ["sidehaevmaskine"]},
+  bryst: {n: "Bryst", g: ["bryst"], t: 10, w: 1.2, y: "Fylder overkroppen ud, især øverst.", ex: ["skraapres","brystpres"]},
+  arme: {n: "Arme", g: ["biceps","triceps"], t: 10, w: 1, y: "Synlige i en T-shirt. Får også arbejde fra ryg og bryst.", ex: ["tricepskabel","curlkabel"]},
+  laar: {n: "Lår", g: ["knae","etben","forlaar"], t: 10, w: .9, y: "Holder kroppen i balance med overkroppen.", ex: ["benpres","benstraek"]},
+  bagl: {n: "Baglår og baller", g: ["hofte","baglaar"], t: 10, w: .9, y: "Giver form bagfra og en stærk hofte.", ex: ["rdl","legcurlsid"]},
+  bag: {n: "Bagskuldre", g: ["skulderbag"], t: 6, w: .8, y: "Giver runde skuldre og bedre holdning.", ex: ["omvendtfly","facepull"]},
+  mave: {n: "Mave", g: ["mave"], t: 6, w: .7, y: "Bliver først synlig, når fedtet er væk.", ex: ["mavemaskine","kabelcrunch"]},
+  laeg: {n: "Læg", g: ["laeg"], t: 6, w: .6, y: "Fuldender benene.", ex: ["laegmaskine"]}
+};
+const catOf = id => Object.keys(CAT).find(k => CAT[k].g.includes(exInfo(id).g));
+const lowName = k => CAT[k].n.toLowerCase();
+function levels(){
+  const w = dailySeries(), W = w.length ? w[w.length-1].tr : 0; if (!W) return [];
+  const from = addD(today(), -60);
+  return Object.keys(STD).map(id => {
+    const h = exHist(id).filter(x => x.d >= from && !isBw(x.e)); if (!h.length) return null;
+    const m = Math.max(...h.map(x => best1(x.e))), q = m/W, S = STD[id], l = S.filter(z => q >= z).length, a = l ? S[l-1] : 0, b = S[l];
+    return {id, m, q, l, sc: l + (b ? (q - a)/(b - a) : 0), next: b ? roundTo(b*W/(1 + 10/30), exInc(id)) : null};
+  }).filter(Boolean);
+}
+function volume(){
+  const S = TR().sessions.filter(s => s.ex.length), rec = S.filter(s => s.d > addD(today(), -14)), v = {}, pain = {};
+  for (const k in CAT) v[k] = 0;
+  for (const s of rec) for (const e of s.ex){ const k = catOf(e.id); if (!k) continue; const n = e.top ? Math.max(e.s.length, e.n || 3) : e.s.length; v[k] += n; if (k === "ryg" || k === "bryst") v.arme += n/2; if (e.pain) pain[k] = true; }
+  const wk = S.length ? Math.min(2, Math.max(1, (dayNum(today()) - dayNum(S[0].d) + 1)/7)) : 1;
+  for (const k in v) v[k] = v[k]/wk;
+  return {v, pain, n: rec.length};
+}
+function focus(){
+  const L = levels(), V = volume(), avg = L.length ? L.reduce((a, x) => a + x.sc, 0)/L.length : 0, lag = {};
+  if (L.length >= 3) L.forEach(x => { if (x.sc < avg - .6) lag[catOf(x.id)] = true; });
+  const all = Object.keys(CAT).map(k => ({k, v: V.v[k], lag: !!lag[k], pain: !!V.pain[k], sc: CAT[k].w*(Math.max(0, 1 - V.v[k]/CAT[k].t) + (lag[k] ? .25 : 0))}));
+  const top = all.filter(x => !x.pain && x.sc > .12).sort((a, b) => b.sc - a.sc).slice(0, 3);
+  return {top, all, L, avg, few: V.n < 3};
+}
+const andList = a => a.length > 1 ? a.slice(0, -1).join(", ")+" og "+a[a.length-1] : a[0] || "";
+function focusCard(){
+  const F = focus(), t = F.top.map((x, i) => i ? lowName(x.k) : CAT[x.k].n);
+  return '<button class="card" data-act="sub" data-sub="fokus" style="width:100%;border:0;text-align:left"><div class="mut small">Læg mest energi i</div><div style="font-size:18px;font-weight:700;margin-top:2px">'+(t.length ? andList(t) : "Alt er med. Bliv ved!")+'</div><div class="small" style="color:var(--acc);margin-top:4px">Se hvorfor ›</div></button>';
+}
+function focusEx(){ return focus().top.flatMap(x => CAT[x.k].ex.map((id, j) => { const key = "fok:"+x.k+":"+j; return [TR().swaps[key] || id, ...repsFor(id), key]; })); }
+R.fokus = () => {
+  const F = focus(), s = dailySeries(), last = s[s.length-1], P = state.plan, sh = state.shoulder, wa = state.waist, S1 = sh[sh.length-1], W1 = wa[wa.length-1];
+  const fat = last && state.goalKg && last.tr - state.goalKg > 1 && P.mode === "tab";
+  const rat = sh.map(x => { const w = wa.filter(q => Math.abs(dayNum(q.d) - dayNum(x.d)) <= 14).sort((a, b) => Math.abs(dayNum(a.d) - dayNum(x.d)) - Math.abs(dayNum(b.d) - dayNum(x.d)))[0]; return w ? {d: x.d, v: x.cm/w.cm} : null; }).filter(Boolean), r1 = rat[rat.length-1];
+  const f2 = x => x.toFixed(2).replace(".", ",");
+  $("v-fokus").innerHTML = '<button class="back" data-act="back">‹ Træning</button><h1>Fokus: estetik</h1>'
+  + '<div class="card"><h2>Læg mest energi i</h2>'+(F.top.length ? F.top.map((x, i) => '<div class="fk"><i>'+(i+1)+'</i><div><b>'+CAT[x.k].n+'</b><span>'+CAT[x.k].y+(F.few ? "" : " Du får ca. "+Math.round(x.v)+" sæt om ugen, sigt efter "+CAT[x.k].t+"."+(x.lag ? " Styrken er også bagud i forhold til resten." : ""))+'</span></div></div>').join("")+'<div style="margin-top:14px"><button class="btn pri" data-act="tfok">Se fokus-pas</button></div>' : '<div class="note">Du rammer mængden på alle muskler. Nu handler det om at løfte lidt mere over tid.</div>')
+  + (F.few ? '<div class="mut small" style="margin-top:10px;line-height:1.45">Det her er et udgangspunkt for V-form. Det tilpasser sig dig, når du har logget 3 pas med øvelser på 14 dage.</div>' : "")
+  + (F.all.some(x => x.pain) ? '<div class="small warn" style="margin-top:10px;line-height:1.45">'+andList(F.all.filter(x => x.pain).map((x, i) => i ? lowName(x.k) : CAT[x.k].n))+' er holdt ude, fordi du har markeret smerte i skulderen de seneste 14 dage.</div>' : "")+'</div>'
+  + (fat ? '<div class="card"><div style="font-weight:600">Fedttab betyder også meget</div><div class="mut small" style="margin-top:4px;line-height:1.45">Du er '+f1(last.tr - state.goalKg)+' kg fra dit mål. Rolig fart, nok protein og stabil styrke gør, at musklerne bliver, mens formen kommer frem.</div></div>' : "")
+  + '<h2 class="h2s">Styrke i forhold til din vægt</h2><div class="card" style="margin-top:0;padding:4px 16px">'+(F.L.length ? F.L.slice().sort((a, b) => b.sc - a.sc).map(x => '<div class="lv"><div class="lt"><b>'+esc(exInfo(x.id).n)+'</b><span>'+LVL[x.l]+'</span></div><div class="lb">'+[0,1,2,3,4].map(i => '<i><u style="width:'+Math.round(Math.min(1, Math.max(0, x.sc - i))*100)+'%"></u></i>').join("")+'</div><div class="mut small">'+f2(x.q)+' × din vægt'+(x.next ? ' · næste niveau: ca. '+kgT(x.next)+' kg × 10' : "")+'</div></div>').join("") : '<div class="empty">Log fx brystpres, nedtræk, kabelroning eller benpres, så ser du dit niveau her.</div>')+'</div>'
+  + '<div class="mut small" style="margin:8px 4px 0;line-height:1.45">Niveauet er et groft skøn. Samme tal kan føles helt forskelligt på to maskiner, så brug det til retning, ikke som dom.</div>'
+  + '<h2 class="h2s">Sæt pr. uge</h2><div class="card" style="margin-top:0">'+F.all.map(x => { const T = CAT[x.k].t, p = Math.min(100, x.v/T*100); return '<div class="bar"><div class="bl"><span>'+CAT[x.k].n+'</span><span class="mut">'+Math.round(x.v)+' / '+T+'</span></div><div class="bt"><div style="width:'+p+'%;background:'+(p >= 100 ? "var(--good)" : "var(--acc)")+'"></div></div></div>'; }).join("")+'<div class="mut small" style="margin-top:10px;line-height:1.45">Gennemsnit for de seneste 14 dage. Træning uden øvelser tæller ikke med her.</div></div>'
+  + '<h2 class="h2s">Skuldre og talje</h2><div class="card" style="margin-top:0"><div class="mut small" style="line-height:1.45">Mål rundt om skuldrene, hvor de er bredest, og taljen ud for navlen. Ca. hver 14. dag. Jo højere tal, jo mere V-form.</div>'
+  + (r1 ? '<div class="stat" style="margin-top:8px">'+f2(r1.v)+' <small>'+(rat.length > 1 ? (r1.v >= rat[0].v ? "+" : "−")+f2(Math.abs(r1.v - rat[0].v))+" siden "+fd5(rat[0].d) : "skulder ÷ talje")+'</small></div>' : "")
+  + '<div class="row2"><label class="fld" style="margin:0"><span>Skuldre (cm)</span><input id="shI" inputmode="decimal" placeholder="'+(S1 ? f1(S1.cm) : "cm")+'"></label><label class="fld" style="margin:0"><span>Talje (cm)</span><input id="waI2" inputmode="decimal" placeholder="'+(W1 ? f1(W1.cm) : "cm")+'"></label></div><div style="margin-top:12px"><button class="btn" data-act="shadd">Gem mål</button></div></div>';
+};
+
+/* mine kilo */
+const topKg = e => Math.max(...e.s.map(x => x[0]));
+const recKg = id => Math.max(0, ...exHist(id).map(x => topKg(x.e)));
+function spark(v){
+  if (v.length < 2) return '<svg width="64" height="26" aria-hidden="true"></svg>';
+  const lo = Math.min(...v), hi = Math.max(...v), Y = q => hi === lo ? 13 : 23 - (q - lo)/(hi - lo)*20;
+  const P = v.map((q, i) => (3 + i/(v.length-1)*58).toFixed(1)+" "+Y(q).toFixed(1));
+  return '<svg width="64" height="26" viewBox="0 0 64 26" aria-hidden="true"><path d="M'+P.join("L")+'" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+P[P.length-1].split(" ")[0]+'" cy="'+P[P.length-1].split(" ")[1]+'" r="3" fill="#a78bfa"/></svg>';
+}
+const dKg = x => (x > 0 ? "+" : "−")+kgT(Math.abs(x));
+function kiloRow(id){
+  const h = exHist(id).reverse(), bw = h.every(x => isBw(x.e)), v = h.map(x => bw ? bestR(x.e) : topKg(x.e)), now = v[v.length-1], d = Math.round((now - v[0])*100)/100, u = bw ? " gent." : " kg";
+  return '<button class="krow" data-act="texp" data-id="'+esc(id)+'"><div class="kn"><b>'+esc(exInfo(id).n)+'</b><span>'+(h.length < 2 ? "Første gang "+fd5(h[0].d) : "Start "+kgT(v[0])+u+" · "+agoTxt(h[h.length-1].d))+'</span></div>'+spark(v.slice(-12))+'<div class="kv"><b>'+kgT(now)+u+'</b><span style="color:'+(d > 0 ? "var(--good)" : "var(--mut)")+'">'+(h.length < 2 ? "" : d ? dKg(d)+u : "uændret")+'</span></div></button>';
+}
+R.kilo = () => {
+  const ids = [...new Set(TR().sessions.flatMap(s => s.ex.filter(e => e.s.length).map(e => e.id)))], from = addD(today(), -30);
+  const up = ids.filter(id => { const h = exHist(id); return h.length > 1 && h[0].d >= from && topKg(h[0].e) > Math.min(...h.filter(x => x.d >= from).map(x => topKg(x.e))); }).length;
+  const grp = m => ids.filter(id => MUS[m] ? MUS[m].g.includes(exInfo(id).g) : !Object.values(MUS).some(q => q.g.includes(exInfo(id).g)));
+  $("v-kilo").innerHTML = '<button class="back" data-act="back">‹ Træning</button><h1>Mine kilo</h1>'
+  + (ids.length ? '<div class="mut small" style="margin-top:4px">'+(up ? "Du løfter tungere i "+up+(up === 1 ? " øvelse" : " øvelser")+" end tidligere på måneden." : "Tallet til højre er din tungeste vægt sidst.")+'</div>' : "")
+  + '<div style="margin-top:14px"><button class="btn pri" data-act="tkg">+ Skriv kilo</button></div>'
+  + (ids.length ? Object.keys(MUS).concat("x").map(m => { const l = grp(m); return l.length ? '<h2 class="h2s">'+(MUS[m] ? MUS[m].n : "Andre")+'</h2><div class="card" style="padding:4px 14px;margin-top:0">'+l.map(kiloRow).join("")+'</div>' : ""; }).join("")
+    : '<div class="card"><div class="empty">Tryk „+ Skriv kilo“, vælg en øvelse, og skriv hvad du løftede. Så begynder kurven her.</div></div>');
+};
+let progM = "kg";
 function exProg(id){
-  const h = exHist(id).reverse(), bw = h.some(x => isBw(x.e)), p = h.map(x => ({d: x.d, v: bw ? bestR(x.e) : best1(x.e)}));
-  openSheet('<h2 style="padding-right:40px">'+esc(exInfo(id).n)+'</h2><div class="note">'+(bw ? "Flest gentagelser i ét sæt." : "Beregnet maks i kg (det, du ca. kan løfte én gang). Det er et skøn ud fra dine sæt, så du kan sammenligne fx 40 kg × 12 med 45 kg × 8.")+'</div><div class="card chartbox">'+lineSvg(p, "Styrke over tid")+'</div><div class="card" style="padding:4px 16px">'+h.slice().reverse().slice(0, 12).map(x => '<div class="wrow"><span class="mut">'+fd5(x.d)+'</span><span>'+setsTxt(x.e.s)+'</span></div>').join("")+'</div>');
+  const h = exHist(id).reverse(); if (!h.length) return;
+  const bw = h.every(x => isBw(x.e)), u = bw ? " gent." : " kg", val = x => bw ? bestR(x.e) : topKg(x.e), v = h.map(val), rec = Math.max(...v), L = h[h.length-1].e, q = suggest(id, L.top ? 1 : L.n || 3, L.lo, L.hi);
+  const p = h.map(x => ({d: x.d, v: !bw && progM === "max" ? best1(x.e) : val(x)}));
+  const box = (l, n, c) => '<div class="card" style="padding:12px"><div class="l">'+l+'</div><div class="v" style="'+(c || "")+'">'+kgT(n)+' <small>'+u.trim()+'</small></div></div>';
+  let mx = -1;
+  const rows = h.map((x, i) => { const pr = i > 0 && v[i] > mx; mx = Math.max(mx, v[i]); return '<div class="wrow"><span class="mut">'+fd5(x.d)+'</span><span>'+(pr ? '<span class="tag" style="margin-right:8px;color:var(--good)">Rekord</span>' : "")+setsTxt(x.e.s)+'</span></div>'; }).reverse();
+  openSheet('<h2 style="padding-right:40px">'+esc(exInfo(id).n)+'</h2><div class="cards3">'+box("Start", v[0])+box("Sidst", v[v.length-1])+box("Rekord", rec, "color:var(--good)")+'</div>'
+  + '<div class="card"><div class="mut small">Næste gang</div><div style="margin-top:2px;line-height:1.4">'+esc(q.t)+'</div></div>'
+  + '<div class="card chartbox">'+(bw ? "" : '<div class="seg" id="pgS"><button data-p="kg" class="'+(progM === "kg" ? "on" : "")+'">Kilo</button><button data-p="max" class="'+(progM === "max" ? "on" : "")+'">Beregnet maks</button></div>')+lineSvg(p, "Udvikling")+(progM === "max" && !bw ? '<div class="mut small" style="line-height:1.45">Et skøn over, hvad du kan løfte én gang. Det stiger også, når du tager flere gentagelser på samme vægt.</div>' : "")+'</div>'
+  + '<div style="margin-top:12px"><button class="btn pri" id="pgAdd">+ Skriv kilo</button></div><div class="card" style="padding:4px 16px">'+rows.slice(0, 15).join("")+'</div>');
+  if ($("pgS")) $("pgS").querySelectorAll("button").forEach(b => b.onclick = () => { progM = b.dataset.p; exProg(id); });
+  $("pgAdd").onclick = () => kgSheet(id);
+}
+function kgPick(){
+  if (TR().cur){ toast("Du har en træning i gang. Skriv kiloene der."); go("traening", "workout"); return; }
+  const done = [...new Set(TR().sessions.slice().reverse().flatMap(s => s.ex.map(e => e.id)))], btn = k => '<button data-kg="'+esc(k)+'"><span>'+esc(exInfo(k).n)+'<br><span class="mut small">'+(done.includes(k) ? "Sidst "+setsTxt(exHist(k, 1)[0].e.s) : typeTxt(k))+'</span></span><span class="mut">›</span></button>';
+  openSheet('<h2 style="padding-right:40px">Hvilken øvelse?</h2>'+(done.length ? '<div class="card menu" style="padding:4px 16px">'+done.slice(0, 8).map(btn).join("")+'</div><div class="mut small" style="margin:14px 4px 0">Alle øvelser</div>' : "")
+  + Object.keys(MUS).map(m => '<details class="card" style="padding:4px 16px"><summary style="color:var(--txt);font-weight:600">'+MUS[m].n+'</summary><div class="menu">'+Object.keys(EX).filter(k => MUS[m].g.includes(EX[k].g)).concat(TR().own.filter(o => MUS[m].g.includes(o.g)).map(o => o.id)).map(btn).join("")+'</div></details>').join(""));
+  $("sheetPanel").querySelectorAll("[data-kg]").forEach(b => b.onclick = () => kgSheet(b.dataset.kg));
+}
+function kgSheet(id){
+  if (TR().cur){ kgPick(); return; }
+  const x = exInfo(id), h = exHist(id, 1)[0], st = exInc(id), bw = x.t === "b", l = h ? h.e.s.reduce((a, b) => b[0] > a[0] || (b[0] === a[0] && b[1] > a[1]) ? b : a) : null;
+  openSheet('<h2 style="padding-right:40px">'+esc(x.n)+'</h2><div class="note">'+(h ? "Sidst: "+setsTxt(h.e.s) : "Skriv dit tungeste sæt.")+'</div>'
+  + '<div class="fld"><span>'+(bw ? "Ekstra kg" : x.t === "h" ? "Kg pr. hånd" : "Kg")+'</span><div class="step"><button id="kgM" aria-label="Mindre">−</button><input id="kgV" inputmode="decimal" value="'+(l ? kgT(l[0]) : bw ? "0" : "")+'" aria-label="Kg"><button id="kgP" aria-label="Mere">+</button></div></div>'
+  + '<div class="fld"><span>Gentagelser</span><div class="step"><button id="rpM" aria-label="Færre">−</button><input id="rpV" inputmode="numeric" value="'+(l ? l[1] : 10)+'" aria-label="Gentagelser"><button id="rpP" aria-label="Flere">+</button></div></div>'
+  + '<div style="margin-top:16px"><button class="btn pri" id="kgOk">Gem</button></div>');
+  const bump = (el, d) => { const v = num($(el).value); $(el).value = kgT(Math.max(0, Math.round(((isNaN(v) ? 0 : v) + d)*100)/100)); };
+  $("kgM").onclick = () => bump("kgV", -st); $("kgP").onclick = () => bump("kgV", st); $("rpM").onclick = () => bump("rpV", -1); $("rpP").onclick = () => bump("rpV", 1);
+  $("kgOk").onclick = () => {
+    const kg = num($("kgV").value), rp = Math.round(num($("rpV").value));
+    if (!(kg >= 0 && kg <= 600) || (!bw && !(kg > 0))){ toast("Skriv hvor mange kg.", null, true); return; }
+    if (!(rp > 0 && rp <= 100)){ toast("Skriv antal gentagelser.", null, true); return; }
+    const old = recKg(id), T = TR(), before = JSON.stringify(T.sessions), d = today();
+    let s = T.sessions.filter(q => q.d === d).pop();
+    if (!s){ s = {id: uid(), d, name: "Trænet", min: null, ex: []}; T.sessions.push(s); T.sessions.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }
+    delete s.quick;
+    let e = s.ex.find(q => q.id === id);
+    if (!e){ const f = repsFor(id); e = {id, lo: h ? h.e.lo : f[1], hi: h ? h.e.hi : f[2], n: f[0], pain: false, top: true, s: []}; s.ex.push(e); }
+    e.s.push([kg, rp]); save(); closeSheet(); render();
+    toast(old > 0 && kg > old ? "Ny rekord! "+kgT(kg)+" kg (før "+kgT(old)+" kg)" : "Gemt: "+x.n, () => { T.sessions = JSON.parse(before); });
+  };
 }
 
 /* ---------- OVERBLIK ---------- */
@@ -1392,7 +1561,7 @@ R.mere = () => {
   + '<button data-act="sub" data-sub="foods"><span>Egne fødevarer</span><span class="mut">'+state.foods.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="recipes"><span>Opskrifter</span><span class="mut">'+state.recipes.length+' ›</span></button>'
   + '<button data-act="sub" data-sub="backup"><span>Data og backup</span><span class="mut">'+(state.lastBackup ? fd5(state.lastBackup) : "ingen")+' ›</span></button></div>'
-  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 4.1. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
+  + '<p class="mut small" style="margin:16px 4px;line-height:1.5">Makro version 4.4. Alle data ligger kun på denne telefon. Tag en backup jævnligt, og gem den i Filer eller iCloud Drive.</p>';
 };
 
 /* ---------- VÆGT ---------- */
@@ -1554,6 +1723,19 @@ const A = {
   tfreego: () => beginW(freeName(freeSel), freeEx(freeSel)),
   tmus: b => { const m = b.dataset.m; if (freeSel.has(m)) freeSel.delete(m); else freeSel.add(m); render(); },
   tadd: () => addExSheet(),
+  tkg: () => kgPick(),
+  tfok: () => planSheet("Fokus-pas", focusEx(), '<button class="btn pri" data-act="tfokgo">Start</button>'),
+  tfokgo: () => beginW("Fokus-pas", focusEx()),
+  shadd: () => {
+    const a = $("shI").value.trim(), b = $("waI2").value.trim(), x = num(a), y = num(b);
+    if (!a && !b){ toast("Skriv mindst ét mål.", null, true); return; }
+    if ((a && !(x >= 70 && x <= 200)) || (b && !(y >= 40 && y <= 200))){ toast("Tjek målene i cm.", null, true); return; }
+    const put = (k, v) => { state[k] = state[k].filter(q => q.d !== today()); state[k].push({d: today(), cm: Math.round(v*10)/10}); };
+    if (a) put("shoulder", x); if (b) put("waist", y); save(); render(); toast("Gemt.");
+  },
+  tquick: b => quickTrain(b.dataset.d),
+  tcal: b => { const l = sessOn(b.dataset.d); if (l.length) sessSheet(l[l.length-1].id); else quickTrain(b.dataset.d); },
+  tcalm: b => { const [y, m] = (calM || today()).split("-").map(Number), d = new Date(y, m-1 + +b.dataset.n, 1), k = d.getFullYear()+"-"+pad(d.getMonth()+1); calM = k >= today().slice(0, 7) ? null : k; render(); },
   tresume: () => { audioOn(); wake(true); go("traening", "workout"); },
   tday: b => daySheet(+b.dataset.i),
   tprog: () => progSheet(),
@@ -1564,7 +1746,9 @@ const A = {
     if (row.kg == null && exInfo(e.id).t === "b") row.kg = 0;
     if (row.kg == null || (row.kg === 0 && exInfo(e.id).t !== "b")){ toast("Skriv hvor mange kg først.", null, true); return; }
     if (!(row.r > 0)){ toast("Skriv antal gentagelser.", null, true); return; }
+    const old = recKg(e.id), isRec = old > 0 && row.kg > old && !e.rows.some(q => q.ok && q.kg >= row.kg);
     row.ok = true; c.last = Date.now(); save(); audioOn(); render();
+    if (isRec) toast("Ny rekord! "+kgT(row.kg)+" kg (før "+kgT(old)+" kg)");
     if (c.ex.some(x => x.rows.some(q => !q.ok))) startRest(exInfo(e.id).rest || 90); else stopRest();
   },
   trest: b => { const n = +b.dataset.n; if (!n || !rest) stopRest(); else { startRest(Math.max(0, (rest.end - Date.now())/1000) + n); } },
